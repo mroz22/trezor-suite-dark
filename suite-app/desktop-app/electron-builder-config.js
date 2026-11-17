@@ -31,15 +31,15 @@ const getFiles = ({ nodeHid, usbLegacy }) => [
 // to be able to use patterns like ${author} and ${arch}
 module.exports = {
     // distinguish between dev and prod builds
-    appId: `io.trezor.TrezorSuite${isCodesignBuild ? '' : '.dev'}`,
+    appId: `io.suitedark.app${isCodesignBuild ? '' : '.dev'}`,
     extraMetadata: {
         version: suiteVersion,
         // Distinguishes dev and prod builds so a different userDataDir is used.
-        // This is the on-disk identity of existing installations, so it keeps the
-        // original package name and must not follow package renames.
-        name: `@trezor/suite-desktop${isCodesignBuild ? '' : '-dev'}`,
+        // This is the on-disk identity of existing installations, so it must not follow
+        // package renames.
+        name: `suitedark-desktop${isCodesignBuild ? '' : '-dev'}`,
     },
-    productName: 'Trezor Suite',
+    productName: 'Suite Dark',
     copyright: 'Copyright © ${author}',
     asar: {
         unpack: ['**/*.node'],
@@ -69,7 +69,7 @@ module.exports = {
         },
     ],
     protocols: {
-        name: 'Trezor Suite',
+        name: 'Suite Dark',
         schemes,
     },
     publish: {
@@ -131,17 +131,17 @@ module.exports = {
             },
         ],
         icon: 'build/static/images/desktop/512x512.icns',
-        artifactName: 'Trezor-Suite-${version}-mac-${arch}.${ext}',
+        artifactName: 'SuiteDark-${version}-mac-${arch}.${ext}',
         darkModeSupport: true,
         extendInfo: {
             CFBundleIconName: 'Icon',
             NSBluetoothAlwaysUsageDescription:
-                'Allow Trezor Suite to use Bluetooth to securely connect and communicate with your Trezor device.',
+                'Allow Suite Dark to use Bluetooth to securely connect and communicate with your Trezor device.',
             // Delete those keys from Info.plist, Electron adds them by default but Trezor Suite does not need these permissions
             NSMicrophoneUsageDescription: undefined,
             // Replace default "This app needs access to the camera" message with our own
             NSCameraUsageDescription:
-                'Allow Trezor Suite to access the camera to scan QR codes? Or enter the address manually.',
+                'Allow Suite Dark to access the camera to scan QR codes? Or enter the address manually.',
         },
         target: ['dmg', 'zip'],
     },
@@ -168,7 +168,7 @@ module.exports = {
             },
         ],
         icon: 'build/static/images/desktop/512x512.png',
-        artifactName: 'Trezor-Suite-${version}-win-${arch}.${ext}',
+        artifactName: 'SuiteDark-${version}-win-${arch}.${ext}',
         target: ['nsis'],
         files: getFiles({
             nodeHid: ['HID-win32-${arch}'],
@@ -203,13 +203,13 @@ module.exports = {
             },
         ],
         icon: 'build/static/images/desktop/512x512.png',
-        artifactName: 'Trezor-Suite-${version}-linux-${arch}.${ext}',
+        artifactName: 'SuiteDark-${version}-linux-${arch}.${ext}',
         // node-hid loads HID_hidraw on Linux; musl prebuilds load only on Alpine, which Electron does not support.
         files: getFiles({
             nodeHid: ['HID-linux-${arch}', 'HID_hidraw-linux-${arch}'],
             usbLegacy: 'linux-${arch}',
         }),
-        executableName: 'trezor-suite',
+        executableName: 'suitedark',
         category: 'Utility',
         target: ['AppImage'],
     },
