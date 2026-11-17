@@ -13,7 +13,6 @@ import {
 import { Column } from '@trezor/components';
 
 import { EarnPositionsEmptyState } from './EarnPositionsEmptyState';
-import { EarnPositionsFeedback } from './EarnPositionsFeedback';
 import { StakingPositions } from './staking/StakingPositions';
 import { YieldPositions } from './yield/YieldPositions';
 
@@ -42,7 +41,6 @@ export const EarnPositions = () => {
                     <>
                         <StakingPositions />
                         <YieldPositions />
-                        {hasPositions && <EarnPositionsFeedback />}
                     </>
                 )}
             </Column>
