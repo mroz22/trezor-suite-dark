@@ -17,7 +17,6 @@ import {
 
 import { HomeAssetDiscoveryException } from './HomeAssetDiscoveryException';
 import { HomeAssetEmptyState } from './HomeAssetEmptyState';
-import { HomeAssetFeedback } from './HomeAssetFeedback';
 import { HomeAssetTable } from './HomeAssetsTable/HomeAssetTable';
 import { HomeBalanceCard } from './HomeBalance/HomeBalanceCard';
 import { getHomeAssetEmptyStateKind } from './homeAssetEmptyStateKind';
@@ -47,7 +46,6 @@ export const HomeAssetDashboard = memo(() => {
                 </Card>
             )}
             <HomeAssetTable />
-            <HomeAssetFeedback />
             <Nfts onToggle={reportNftsToggle} onVisibilityChange={changeCollectionVisibility} />
         </Column>
     );
