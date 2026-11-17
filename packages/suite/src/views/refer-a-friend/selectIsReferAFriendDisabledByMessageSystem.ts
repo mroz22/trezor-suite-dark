@@ -1,8 +1,5 @@
-import {
-    Feature,
-    type MessageSystemRootState,
-    selectIsFeatureDisabled,
-} from '@suite-common/message-system';
+import { type MessageSystemRootState } from '@suite-common/message-system';
 
-export const selectIsReferAFriendDisabledByMessageSystem = (state: MessageSystemRootState) =>
-    selectIsFeatureDisabled(state, Feature.referAFriend);
+// Suite Dark: no Refer-a-Friend, a Trezor shop programme. Upstream shows it to everyone and points
+// it at trezor.io, so the fork reports it disabled: no sidebar item and no request to its API.
+export const selectIsReferAFriendDisabledByMessageSystem = (_state: MessageSystemRootState) => true;

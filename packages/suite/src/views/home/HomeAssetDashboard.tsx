@@ -21,7 +21,6 @@ import { HomeAssetFeedback } from './HomeAssetFeedback';
 import { HomeAssetTable } from './HomeAssetsTable/HomeAssetTable';
 import { HomeBalanceCard } from './HomeBalance/HomeBalanceCard';
 import { getHomeAssetEmptyStateKind } from './homeAssetEmptyStateKind';
-import { DashboardPromoBanner } from '../dashboard/DashboardPromoBanner/DashboardPromoBanner';
 
 export const HomeAssetDashboard = memo(() => {
     const reportNftsToggle = useReportNftsToggle({ from: 'dashboard' });
@@ -47,7 +46,6 @@ export const HomeAssetDashboard = memo(() => {
                     <HomeAssetDiscoveryException type="discovery-failed" hasDetails={false} />
                 </Card>
             )}
-            <DashboardPromoBanner />
             <HomeAssetTable />
             <HomeAssetFeedback />
             <Nfts onToggle={reportNftsToggle} onVisibilityChange={changeCollectionVisibility} />
