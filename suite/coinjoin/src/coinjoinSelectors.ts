@@ -116,8 +116,8 @@ export const selectTargetAnonymityByAccountKey = (
     return coinjoinAccount.setup?.targetAnonymity ?? DEFAULT_TARGET_ANONYMITY;
 };
 
-// The same merge initCoinjoinServiceThunk hands to the client.
-const selectCoinjoinNetworkConfig = (state: CoinjoinRootState, symbol: CoinjoinSymbol) => {
+// Settings of the network's coinjoin client, with the debug overrides.
+export const selectCoinjoinNetworkConfig = (state: CoinjoinRootState, symbol: CoinjoinSymbol) => {
     const config = getCoinjoinConfig(symbol, selectCoinjoinServerEnvironment(state, symbol));
 
     return { ...config, ...selectCoinjoinConfigOverride(state, symbol) };
