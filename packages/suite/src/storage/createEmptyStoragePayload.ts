@@ -29,6 +29,7 @@ export const createEmptyStoragePayload = (): StorageLoadPayload => ({
     backendSettings: [],
     coinjoinAccounts: [],
     coinjoinDebugSettings: undefined,
+    coinjoinCoordinatorSettings: undefined,
     tokenManagement: [],
     stellarContractTokens: [],
     persistentDeviceData: undefined,
