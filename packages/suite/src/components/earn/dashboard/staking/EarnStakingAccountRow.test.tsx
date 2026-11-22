@@ -41,6 +41,9 @@ import {
 } from './earnStakingTableTestState';
 import { type MockSuiteState } from '../../../../../mocks/mockInitialAppState';
 
+// Suite Dark: the fork hides trading; these tests cover upstream's trading UI.
+jest.mock('@suite/regions/src/trading.suite-dark', () => ({ IS_TRADING_HIDDEN: false }));
+
 const ONE_TRX = '1000000';
 const HUNDRED_TRX = '100000000';
 const ONE_ETH = '1000000000000000000';
