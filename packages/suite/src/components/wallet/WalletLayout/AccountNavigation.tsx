@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux';
 import { events, injectDesktopAnalytics } from '@suite/analytics';
 import { DebugOnlyBadge, selectIsDebugModeActive } from '@suite/debug';
 import { Translation } from '@suite/intl';
+import { selectIsRegionRestricted } from '@suite/regions';
 import { gotoThunk, selectRouterParams } from '@suite/router';
 import { type WalletParams } from '@suite/router';
 import { selectIsNftSectionEnabled } from '@suite/settings';
@@ -29,6 +30,7 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
     const routerParams = useSelector(selectRouterParams) as WalletParams;
     const enabledNftSection = useSelector(selectIsNftSectionEnabled);
     const isDebugModeActive = useSelector(selectIsDebugModeActive);
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
     const isAssetFirstHome = useIsAssetFirstHome();
 
     const isStakingSupported = useSelector(
@@ -123,7 +125,11 @@ export const AccountNavigation = ({ account }: AccountNavigationProps) => {
                     <Translation id="TR_NAV_TRADE" />
                 </DebugOnlyBadge>
             ),
-            isHidden: !isDebugModeActive || (!!account && isTestnet(account.symbol)),
+            // Suite Dark: trading is hidden, so the preview of its form is too.
+            isHidden:
+                !isDebugModeActive ||
+                isRegionRestricted ||
+                (!!account && isTestnet(account.symbol)),
             'data-testid': '@wallet/menu/wallet-trade',
         },
     ];
