@@ -16,6 +16,7 @@ import {
     type AccountsRootState,
     type BlockchainRootState,
     type TransactionsRootState,
+    type WalletSettingsRootState,
     accountsActions,
     selectAccountByKey,
     selectAccounts,
@@ -37,6 +38,13 @@ import { promiseAllSequence } from '@trezor/utils';
 
 import * as coinjoinClientActions from './coinjoinClientActions';
 import * as COINJOIN from './coinjoinConstants';
+import { coinjoinAccountSetPayment, syncCoinjoinPaymentThunk } from './coinjoinPaymentActions';
+import { selectIsCoinjoinPaymentAvailableByAccountKey } from './coinjoinPaymentAvailability';
+import {
+    selectCoinjoinPaymentByAccountKey,
+    selectCoinjoinPaymentToAuthorizeByAccountKey,
+} from './coinjoinPaymentSelectors';
+import { getConnectCoinjoinPayment } from './coinjoinPaymentUtils';
 import {
     type CoinjoinRootState,
     selectCoinjoinAccountByKey,
@@ -53,6 +61,7 @@ import {
 import { CoinjoinService } from './coinjoinService';
 import {
     type CoinjoinAccount,
+    type CoinjoinAccountPayment,
     type CoinjoinConfig,
     type CoinjoinDiscoveryCheckpoint,
     type CoinjoinSessionParameters,
@@ -118,9 +127,13 @@ const coinjoinAccountPreloading = createAction(
     (isPreloading: boolean) => ({ payload: { isPreloading } }),
 );
 
-const coinjoinSessionRestore = createAction(COINJOIN.SESSION_RESTORE, (accountKey: string) => ({
-    payload: { accountKey },
-}));
+const coinjoinSessionRestore = createAction(
+    COINJOIN.SESSION_RESTORE,
+    // Suite Dark: pay in coinjoin, the payment the restore authorized.
+    (accountKey: string, authorizedPaymentId?: string) => ({
+        payload: { accountKey, authorizedPaymentId },
+    }),
+);
 
 const coinjoinAccountDiscoveryReset = createAction(
     COINJOIN.ACCOUNT_DISCOVERY_RESET,
@@ -167,6 +180,7 @@ export const isCoinjoinAccountPersistenceAction = isAnyOf(
     coinjoinAccountUpdateAnonymity,
     coinjoinAccountUpdateMaxMiningFee,
     coinjoinAccountToggleSkipRounds,
+    coinjoinAccountSetPayment, // Suite Dark: pay in coinjoin
 );
 
 export type CoinjoinAccountAction = ReturnType<
@@ -222,7 +236,11 @@ const getAccountCache = ({ addresses, path }: Extract<Account, { backendType: 'c
     };
 };
 
-type UpdateClientAccountThunkState = AccountsRootState & CoinjoinRootState & ModalRootState;
+type UpdateClientAccountThunkState = AccountsRootState &
+    CoinjoinRootState &
+    DeviceRootState &
+    ModalRootState &
+    WalletSettingsRootState;
 
 export const updateClientAccountThunk =
     (account: Account) => (dispatch: Dispatch, getState: () => UpdateClientAccountThunkState) => {
@@ -236,12 +254,19 @@ export const updateClientAccountThunk =
         const coinjoinAccount = selectCoinjoinAccountByKey(state, account.key);
         if (!coinjoinAccount?.session || !accountToUpdate) return;
 
-        const { rawLiquidityClue, session } = coinjoinAccount;
+        const { rawLiquidityClue, session, payment } = coinjoinAccount;
 
         client.updateAccount(
             getRegisterAccountParams(accountToUpdate, {
                 rawLiquidityClue,
                 session,
+                payment,
+                // Suite Dark: an unavailable payment is not passed and its anchor is held back,
+                // except in a critical phase, where a removed payment or anchor would break the
+                // round; the signing still refuses the payment there.
+                isPaymentAvailable:
+                    selectIsCoinjoinPaymentAvailableByAccountKey(state, account.key) ||
+                    selectIsAnySessionInCriticalPhase(state),
             }),
         );
 
@@ -408,9 +433,12 @@ const cleanPendingTransactionsThunk =
         }
     };
 
-type FetchAndUpdateAccountThunkState = CoinjoinRootState &
+type FetchAndUpdateAccountThunkState = AccountsRootState &
+    CoinjoinRootState &
+    DeviceRootState &
     SelectedAccountRootState &
-    TransactionsRootState;
+    TransactionsRootState &
+    WalletSettingsRootState;
 
 export const fetchAndUpdateAccountThunk =
     ({ key: accountKey, symbol }: Account) =>
@@ -506,7 +534,13 @@ export const fetchAndUpdateAccountThunk =
                     ),
                 );
 
+                // Suite Dark: pay in coinjoin, mark it paid or re-anchor it before the client gets it.
+                dispatch(syncCoinjoinPaymentThunk(account.key));
+
                 // update account in CoinjoinClient
+                dispatch(updateClientAccountThunk(account));
+            } else if (dispatch(syncCoinjoinPaymentThunk(account.key))) {
+                // Suite Dark: pay in coinjoin, a sync that a critical phase skipped runs again.
                 dispatch(updateClientAccountThunk(account));
             }
 
@@ -696,7 +730,12 @@ export const rescanCoinjoinAccountThunk =
 type AuthorizeCoinjoinThunkState = DeviceRootState;
 
 const authorizeCoinjoinThunk =
-    (account: Account, coordinator: string, params: CoinjoinSessionParameters) =>
+    (
+        account: Account,
+        coordinator: string,
+        params: CoinjoinSessionParameters,
+        payment?: CoinjoinAccountPayment, // Suite Dark: pay in coinjoin
+    ) =>
     async (dispatch: Dispatch, getState: () => AuthorizeCoinjoinThunkState) => {
         const device = selectSelectedDevice(getState());
 
@@ -713,6 +752,7 @@ const authorizeCoinjoinThunk =
             ),
             maxFeePerKvbyte: params.maxFeePerKvbyte,
             maxRounds: params.maxRounds,
+            ...(payment && { payment: getConnectCoinjoinPayment(payment) }),
         });
 
         if (auth.success) {
@@ -731,7 +771,11 @@ const authorizeCoinjoinThunk =
         );
     };
 
-type StartCoinjoinSessionThunkState = CoinjoinRootState;
+type StartCoinjoinSessionThunkState = AccountsRootState &
+    CoinjoinRootState &
+    DeviceRootState &
+    TransactionsRootState &
+    WalletSettingsRootState;
 
 // called from coinjoin account UI
 export const startCoinjoinSessionThunk =
@@ -749,11 +793,27 @@ export const startCoinjoinSessionThunk =
             return;
         }
 
+        // Suite Dark: pay in coinjoin, see docs/features/pay-in-coinjoin.md. The device approves
+        // the payment with the session, and the client gets only the payment it approved.
+        dispatch(syncCoinjoinPaymentThunk(account.key));
+        const authorizedPayment = selectCoinjoinPaymentToAuthorizeByAccountKey(
+            getState(),
+            account.key,
+        );
+        const sessionParams = authorizedPayment
+            ? { ...params, authorizedPaymentId: authorizedPayment.id }
+            : params;
+
         dispatch(coinjoinSessionStarting(account.key, true));
 
         // authorize CoinjoinSession on Trezor
         const authResult = await dispatch(
-            authorizeCoinjoinThunk(account, api.client.settings.coordinatorName, params),
+            authorizeCoinjoinThunk(
+                account,
+                api.client.settings.coordinatorName,
+                sessionParams,
+                authorizedPayment,
+            ),
         );
 
         if (authResult) {
@@ -761,7 +821,12 @@ export const startCoinjoinSessionThunk =
             api.client.registerAccount(
                 getRegisterAccountParams(account, {
                     rawLiquidityClue: coinjoinAccount.rawLiquidityClue,
-                    session: params,
+                    session: sessionParams,
+                    payment: selectCoinjoinPaymentByAccountKey(getState(), account.key),
+                    isPaymentAvailable: selectIsCoinjoinPaymentAvailableByAccountKey(
+                        getState(),
+                        account.key,
+                    ),
                 }),
             );
             // switch to the account's mixing progress
@@ -774,14 +839,19 @@ export const startCoinjoinSessionThunk =
 type RestoreCoinjoinSessionThunkState = AccountsRootState &
     CoinjoinRootState &
     DeviceRootState &
-    LocksRootState;
+    LocksRootState &
+    TransactionsRootState &
+    WalletSettingsRootState;
+
+// Suite Dark: pay in coinjoin, set only by the Resume of the payment card.
+type RestoreCoinjoinSessionThunkOptions = { isUserAction?: boolean };
 
 // called from coinjoin account UI
 // try to restore current paused CoinjoinSession
 // use same parameters as in startCoinjoinSession but recalculate maxRounds value
 // if Trezor is already preauthorized it will not ask for confirmation
 export const restoreCoinjoinSessionThunk =
-    (accountKey: AccountKey) =>
+    (accountKey: AccountKey, { isUserAction = false }: RestoreCoinjoinSessionThunkOptions = {}) =>
     async (dispatch: Dispatch, getState: () => RestoreCoinjoinSessionThunkState) => {
         // TODO: check if device is connected, passphrase is authorized...
         const isDeviceLocked = selectIsDeviceLocked(getState());
@@ -821,6 +891,16 @@ export const restoreCoinjoinSessionThunk =
         }
 
         const { rawLiquidityClue, session } = coinjoinAccount;
+        // Suite Dark: pay in coinjoin, see docs/features/pay-in-coinjoin.md. The device approves
+        // the payment again, Connect skips the preauthorized shortcut with a payment.
+        dispatch(syncCoinjoinPaymentThunk(account.key));
+        const authorizedPayment = selectCoinjoinPaymentToAuthorizeByAccountKey(
+            getState(),
+            account.key,
+        );
+        // Every payment screen follows a click: an automatic restore leaves the session paused and
+        // the payment card offers Resume, also for a payment its sync has just anchored anew.
+        if (authorizedPayment && !isUserAction) return;
 
         dispatch(coinjoinSessionStarting(accountKey, true));
 
@@ -836,6 +916,7 @@ export const restoreCoinjoinSessionThunk =
             ),
             maxFeePerKvbyte: session.maxFeePerKvbyte,
             maxRounds: session.maxRounds - session.signedRounds.length,
+            ...(authorizedPayment && { payment: getConnectCoinjoinPayment(authorizedPayment) }),
         });
 
         // The session may end during the authorization, e.g. when the coordinator lies.
@@ -843,12 +924,17 @@ export const restoreCoinjoinSessionThunk =
 
         if (auth.success && hasSession) {
             // dispatch data to reducer
-            dispatch(coinjoinSessionRestore(account.key));
+            dispatch(coinjoinSessionRestore(account.key, authorizedPayment?.id));
             // register authorized account
             client.registerAccount(
                 getRegisterAccountParams(account, {
                     rawLiquidityClue,
-                    session,
+                    session: { ...session, authorizedPaymentId: authorizedPayment?.id },
+                    payment: selectCoinjoinPaymentByAccountKey(getState(), account.key),
+                    isPaymentAvailable: selectIsCoinjoinPaymentAvailableByAccountKey(
+                        getState(),
+                        account.key,
+                    ),
                 }),
             );
         } else if (!auth.success) {
@@ -878,14 +964,17 @@ export const pauseAllCoinjoinSessionsThunk =
         });
     };
 
-type RestorePausedCoinjoinSessionsThunkState = CoinjoinRootState &
+type RestorePausedCoinjoinSessionsThunkState = AccountsRootState &
+    CoinjoinRootState &
     DeviceRootState &
     LocksRootState &
     MessageSystemRootState &
     RouterRootState &
     SelectedAccountRootState &
     SuiteLifecycleRootState &
-    TorRootState;
+    TorRootState &
+    TransactionsRootState &
+    WalletSettingsRootState;
 
 // check for blocking conditions of interrupted sessions and restore those eligible
 export const restorePausedCoinjoinSessionsThunk =
@@ -897,8 +986,14 @@ export const restorePausedCoinjoinSessionsThunk =
                 selectRouteName(state) === 'wallet-send' &&
                 key === state.wallet.selectedAccount.account?.key;
             const blocker = selectCoinjoinSessionBlockerByAccountKey(state, key);
+            // Suite Dark: pay in coinjoin, the user resumes a session whose payment the device
+            // approves again.
+            const hasPaymentToAuthorize = !!selectCoinjoinPaymentToAuthorizeByAccountKey(
+                state,
+                key,
+            );
 
-            return !hasSendFormOpen && !blocker && session?.paused;
+            return !hasSendFormOpen && !blocker && !hasPaymentToAuthorize && session?.paused;
         });
 
         eligibleAccounts.forEach(account => dispatch(restoreCoinjoinSessionThunk(account.key)));
