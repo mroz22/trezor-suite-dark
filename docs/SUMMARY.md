@@ -59,6 +59,7 @@
     - [fiat rates](./features/fiat-rates.md)
     - [guide](./features/guide.md)
     - [coinjoin](./features/coinjoin.md)
+    - [pay in coinjoin (Suite Dark)](./features/pay-in-coinjoin.md)
     - [localization](./features/localization.md)
     - [messaging system](./features/message-system.md)
     - [feature flags](./features/feature-flags.md)

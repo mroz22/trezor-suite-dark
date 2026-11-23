@@ -108,6 +108,8 @@ export const REDACTED_FIELD_NAMES: ReadonlySet<string> = new Set([
     'send_max',
     'deposit',
     'total_collateral',
+    // Suite Dark: the payee, amount and anchor of a Firmware Dark coinjoin payment.
+    'payment',
 ]);
 
 export const REDACTED_FIELD_NAME_PATTERNS: readonly RegExp[] = [
