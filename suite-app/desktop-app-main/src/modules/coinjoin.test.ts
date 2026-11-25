@@ -18,21 +18,7 @@ jest.mock('../ipcMain', () => ({ ipcMain: { once: jest.fn() }, looselyTypedIpcMa
 
 jest.mock('@trezor/ipc-proxy', () => ({ createIpcProxyHandler: jest.fn(() => () => {}) }));
 
-jest.mock('@trezor/node-utils', () => ({
-    ...jest.requireActual('@trezor/node-utils'),
-    getFreePort: () => Promise.resolve([37128]),
-}));
-
 jest.mock('../libs/thread-proxy', () => ({ ThreadProxy: jest.fn() }));
-
-jest.mock('../libs/processes/CoinjoinProcess', () => ({
-    CoinjoinProcess: jest.fn(() => ({
-        getPort: () => 37128,
-        getUrl: () => 'http://localhost:37128/',
-        start: () => Promise.resolve(),
-        stop: () => Promise.resolve(),
-    })),
-}));
 
 const createSettings = (network: ClientSettings['network']): ClientSettings => ({
     network,
