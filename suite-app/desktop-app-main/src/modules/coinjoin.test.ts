@@ -38,7 +38,6 @@ const createSettings = (network: ClientSettings['network']): ClientSettings => (
     network,
     coordinatorName: 'CoinJoinCoordinatorIdentifier',
     coordinatorUrl: 'http://localhost:8081/',
-    middlewareUrl: '',
 });
 
 const createAccount = (accountKey: string): RegisterAccountParams => ({
