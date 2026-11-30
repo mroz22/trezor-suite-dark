@@ -30,7 +30,7 @@ Each network lists the coordinators it can mix through in `coordinators` of `COI
 
 For development and e2e purposes you can use local version of coinjoin backend (`Regtest` only).
 
-Suite refuses a coinjoin whose inputs all belong to its own accounts, so a regtest round needs at least one input of another participant, for example of a second Suite instance.
+Suite refuses a coinjoin whose inputs all belong to its own accounts, so a regtest round needs an input of another participant. The [coinjoin-backend](https://github.com/trezor/coinjoin-backend) image includes one, the WalletWasabi GUI with preloaded wallets (`make run-wallet`, see its README; it needs an X11 display). A second Suite instance needs its own device and profile: a second development instance shares the profile of the first and quits at start.
 
 Coordinators older than WalletWasabi 2.3.0, such as the one of the local backend, compute the id of a blame round before they set its input registration timeout. Suite skips their blame rounds as rounds whose id does not match their parameters and releases the inputs that wait for them.
 
