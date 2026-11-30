@@ -169,7 +169,7 @@ Ask the owner before reversing any of these.
   SatoshiLabs copyright and author. `process.env.VERSION` has no suffix, because it is sent in the backend User-Agent.
 - Coinjoin: upstream Privacy accounts plus the kruw.io default coordinator (tested by the owner), with the client-side
   defences against a malicious coordinator, each its own upstream-bound commit (2026-11-21): a coordinator fee cap of
-  0.1 % for any coordinator (the fork's coordinator list allows 0 %, no fee, for kruw and OpenCoordinator), at least 21
+  0.3 % for any coordinator (the fork's coordinator list allows 0 %, no fee, for kruw and OpenCoordinator), at least 21
   inputs on mainnet (2 on test networks), no solo coinjoins, checks of the round id, of the ownership proofs and inputs
   of other participants, of own inputs and outputs and of blame rounds, output scripts never reused after a failed round
   except in its blame rounds, outputs only on change addresses up to the last used one plus 20 (the discovery lookout of
