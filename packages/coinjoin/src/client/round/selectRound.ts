@@ -64,7 +64,7 @@ const isRoundFeeAboveAccountLimit = ({
 
     if (isFeeAboveLimit) {
         logger.info(
-            `Skipping round ~~${round.id}~~ for ~~${account.accountKey}~~. Fees to high ${MiningFeeRate} ${CoordinationFeeRate.Rate}`,
+            `Skipping round ~~${round.id}~~ for ~~${account.accountKey}~~. Fees too high ${MiningFeeRate} ${CoordinationFeeRate.Rate}`,
         );
     }
 
