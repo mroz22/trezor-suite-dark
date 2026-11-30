@@ -169,19 +169,19 @@ Ask the owner before reversing any of these.
   SatoshiLabs copyright and author. `process.env.VERSION` has no suffix, because it is sent in the backend User-Agent.
 - Coinjoin: upstream Privacy accounts plus the kruw.io default coordinator (tested by the owner). Upstream refuses
   rounds with fewer than 21 inputs on mainnet (2 on test networks) and solo coinjoins; the fork adds the other
-  client-side defences against a malicious coordinator, each its own upstream-bound commit (2026-11-21): a coordinator
-  fee cap of 0.1 % for any coordinator (the fork's coordinator list allows 0 %, no fee, for kruw and OpenCoordinator),
-  checks of the round id, of the ownership proofs and inputs of other participants, of own inputs and outputs and of
-  blame rounds, output scripts never reused after a failed round except in its blame rounds, outputs only on change
-  addresses up to the last used one plus 20 (the discovery lookout of 50 stays), and mixing stops with an error message
-  when the coordinator provably lies. Coordinators older than WalletWasabi 2.3.0 lose their blame rounds. Users choose
-  the coordinator from the list in the build, in a Privacy account's Coinjoin setup, one choice per network for all its
-  Privacy accounts, and the choice is kept (2026-11-21). The Coinjoin setup always shows its settings, the coordinator
-  included: Recommended shows the values a session uses, read-only, and keeps the network's coordinator choice; Custom
-  makes them editable (2026-11-23). No automatic switch to another coordinator, no detection of a coordinator that stops
-  responding while Suite runs (only the check when the client starts, the rest goes to the log) and no custom
-  coordinator address for now. Which coordinators the list names is the owner's decision; OpenCoordinator was added on
-  2026-11-22. Suite Dark contacts it only once the user chooses it.
+  client-side defences against a malicious coordinator, each its own upstream-bound commit (2026-11-21): checks of the
+  round id, of the ownership proofs and inputs of other participants, of own inputs and outputs and of blame rounds,
+  output scripts never reused after a failed round except in its blame rounds, outputs only on change addresses up to
+  the last used one plus 20 (the discovery lookout of 50 stays), and mixing stops with an error message when the
+  coordinator provably lies. Coordinators older than WalletWasabi 2.3.0 lose their blame rounds. Users choose the
+  coordinator from the list in the build (kruw and OpenCoordinator, both without a coordinator fee; upstream caps any
+  other coordinator at 0.3 %), in a Privacy account's Coinjoin setup, one choice per network for all its Privacy
+  accounts, and the choice is kept (2026-11-21). The Coinjoin setup always shows its settings, the coordinator included:
+  Recommended shows the values a session uses, read-only, and keeps the network's coordinator choice; Custom makes them
+  editable (2026-11-23). No automatic switch to another coordinator, no detection of a coordinator that stops responding
+  while Suite runs (only the check when the client starts, the rest goes to the log) and no custom coordinator address
+  for now. Which coordinators the list names is the owner's decision; OpenCoordinator was added on 2026-11-22. Suite
+  Dark contacts it only once the user chooses it.
 - Password manager: upstream's Dropbox-based experimental feature, only renamed. Upstream does not save the
   experimental toggle (`packages/suite/src/actions/suite/storageActions.ts`), so it is off after every restart.
 - Minimal diff: prefer a default, flag or render site over editing many upstream lines; put fork-only values in
