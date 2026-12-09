@@ -159,12 +159,14 @@ Ask the owner before reversing any of these.
   parameters are invalid: returnUrl"). Instead of fixing it the fork goes back to the old fork's choice and hides
   Buy, Sell, Swap and Concierge with their KYC steps. The upstream code stays; one switch hides it.
 - Privacy: no analytics, crash reports or feedback reach Trezor servers, not even data the upstream privacy rules call
-  non-sensitive; no remote message-system configuration, no feedback forms, no promotional banners or
-  Refer-a-Friend, Tor and discreet mode on by default. Functional traffic stays: blockchain backends, fiat rates, token
-  definitions, firmware, Earn data, the country lookup and image proxy on `services.trezor.io`, Blockaid checks through
+  non-sensitive; no remote message-system configuration, no feedback forms, no promotional banners or Refer-a-Friend,
+  Tor and discreet mode on by default. Functional traffic stays: blockchain backends, fiat rates, token definitions,
+  firmware, Earn data, the country lookup and image proxy on `services.trezor.io`, Blockaid checks through
   `cdn.trezor.io`. One exception the fork keeps for now: a TRX vote in Earn is registered with Trezor's Earn server by
-  its transaction id, and removing that breaks voting. The website lists this traffic as it is on `main` (Working
-  here, Website).
+  its transaction id, and removing that breaks voting. MEV protection is off by default (2026-12-09): turned on in
+  Settings, it sends Solana mainnet transactions through the Blink Labs relay on `sol.trezor.io` and EVM transactions
+  through the alternative RPC of Trezor's Blockbook. The website lists this traffic as it is on `main` (Working here,
+  Website).
 - Kept on purpose: the backend User-Agent `Trezor Suite <version>` (blends in with Trezor Suite users) and the
   SatoshiLabs copyright and author. `process.env.VERSION` has no suffix, because it is sent in the backend User-Agent.
 - Coinjoin: upstream Privacy accounts plus the kruw.io default coordinator (tested by the owner). Upstream refuses
@@ -221,16 +223,17 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
   feed `data.trezor.io/suite/releases/desktop/latest`, which is also the electron-builder `publish.url`.
 - Token definitions are still fetched from `data.trezor.io/suite/definitions`.
 - Containerised Linux autostart (`process.env.container`) still runs `flatpak run io.trezor.suite`.
-- Trading is hidden, not removed. Its return links stay upstream's `trezorsuite://{buy,sell,exchange}-redirect`
-  and http-receiver keeps its trading routes, unused while trading is hidden; the debug-only account tab Trade
-  (`wallet-trade`) opens an empty page, and the Debug settings keep the trade API server select. Some texts still
-  mention buying or swapping (Activate assets modal, network reserve, staking hints, the bundled release notes).
+- Trading is hidden, not removed. Its return links stay upstream's `trezorsuite://{buy,sell,exchange}-redirect` and
+  http-receiver keeps its trading routes, unused while trading is hidden; the debug-only account tab Trade
+  (`wallet-trade`) is hidden, though its route still shows upstream's DEX-only swap switch, and the Debug settings keep
+  the trade API server select. Some texts still mention buying or swapping (Activate assets modal, network reserve,
+  staking hints, the bundled release notes); the release notes of 26.12 also mention the Refer-a-Friend program.
 - The Earn yield API types (`suite-common/earn-stablecoin-defs`) carry KYC fields that nothing reads yet; an upstream
   Earn KYC step would need hiding.
-- The coinjoin defences have run against kruw in one successful round on the staging build (2026-11-25) and
-  otherwise only in unit tests. If rounds are skipped, the coinjoin log says why (`Skipping round`, a round id that
-  does not match its parameters, refused ownership proofs); rounds skipped for a minimum input count below 21 or a
-  minimum output amount of 0.0001 BTC or more are not logged.
+- The coinjoin defences have run against kruw in one successful round on the staging build (2026-11-25) and otherwise
+  only in unit tests. The coinjoin log names refused ownership proofs and rounds an account skips for its fee limits
+  (`Skipping round`); rounds skipped for a minimum input count below 21, a minimum output amount of 0.0001 BTC or more
+  or a round id that does not match its parameters are not logged.
 - OpenCoordinator was only checked through its status on 2026-11-22 and has not mixed with Suite Dark, and changing
   the coordinator in the Coinjoin setup (`CoinjoinService.replaceClient`) has not run in the desktop app yet.
 
@@ -315,14 +318,14 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
 - Tests that encode fork behaviour: `suite-common/message-system/src/messageSystemActions.test.ts` sets
   `configSource: 'remote'`; `packages/suite/src/middlewares/onboarding/onboardingMiddleware.test.ts` keeps analytics
   unconfirmed; `suite/coinjoin/src/config.test.ts` expects the btc list kruw then OpenCoordinator, both with no
-  coordinator fee and no backend;
-  `packages/suite/mocks/mockInitialAppState.ts` keeps the light theme for upstream tests;
-  `suite-common/assets/src/homeAssetTableFeedbackThunks.test.ts` and
-  `suite-common/feedback/src/sendFeedbackAction.test.ts` expect that nothing is sent. The two device-connect eShop tests
-  in `suite/flags/src/flagsSlice.test.ts` now pass trivially. `suite/regions/src/regionsSelectors.test.ts`
-  expects every language to be restricted; the upstream tests of trading UI (`Navigation.test.tsx`,
-  `TradingRouteGuard.test.tsx`, `TradingFormEmbed.test.tsx`, `EarnStakingAccountRow.test.tsx`) mock
-  `IS_TRADING_HIDDEN` to `false`.
+  coordinator fee and no backend; `packages/suite/mocks/mockInitialAppState.ts` keeps the light theme for upstream
+  tests; `suite-common/assets/src/homeAssetTableFeedbackThunks.test.ts` and
+  `suite-common/feedback/src/sendFeedbackAction.test.ts` expect that nothing is sent;
+  `packages/suite/src/actions/wallet/stakeActions.test.ts` pushes without MEV protection. The two device-connect eShop
+  tests in `suite/flags/src/flagsSlice.test.ts` now pass trivially. `suite/regions/src/regionsSelectors.test.ts` expects
+  every language to be restricted; the upstream tests of trading UI (`Navigation.test.tsx`,
+  `TradingRouteGuard.test.tsx`, `TradingFormEmbed.test.tsx`, `EarnStakingAccountRow.test.tsx`) mock `IS_TRADING_HIDDEN`
+  to `false`.
 - A test fails in a package you did not edit: check the known failures below, then run it on `develop`. If it fails
   there too, it is upstream's. If not, adapt the test or shared mock inside the fork commit that changed the
   behaviour and add it to the list above.
