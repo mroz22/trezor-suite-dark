@@ -208,7 +208,8 @@ describe('signTransactionThunk', () => {
             tx: SIGNED_TX,
             coin: 'ada',
             identity: undefined,
-            disableAlternativeRPC: false,
+            // Suite Dark: MEV protection is off by default.
+            disableAlternativeRPC: true,
         });
         expect(mockNotifyEarnTransactionBroadcastThunk).toHaveBeenCalledWith(
             expect.objectContaining({ account, txid: TXID, flow: 'stake' }),
