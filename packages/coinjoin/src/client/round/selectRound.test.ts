@@ -1,5 +1,3 @@
-import { noopLogger } from '@trezor/logger';
-
 import { createServer } from '../../../mocks/server';
 import {
     DEFAULT_ROUND,
@@ -119,8 +117,7 @@ describe('selectRound', () => {
             AmountCredentialIssuerParameters: DEFAULT_ROUND.VsizeCredentialIssuerParameters,
         });
 
-        it('skips them before a CoinjoinRound is created and logs each once', () => {
-            const logger = { ...noopLogger, warn: jest.fn() };
+        it('skips them before a CoinjoinRound is created', () => {
             const generator = jest.fn(roundGenerator);
             const matchingRound = createNumberedRound(61, {});
             const otherIssuerKeysRound = withOtherIssuerKeys(createNumberedRound(62, {}));
@@ -141,7 +138,7 @@ describe('selectRound', () => {
                     otherCoordinatorRound,
                 ],
                 coinjoinRounds: [],
-                options: { ...server?.requestOptions, logger },
+                options: server?.requestOptions,
             };
 
             expect(getRoundCandidates(params).map(({ id }) => id)).toEqual([matchingRound.Id]);
@@ -151,16 +148,9 @@ describe('selectRound', () => {
                 matchingRound.Id,
                 matchingRound.Id,
             ]);
-            expect(logger.warn).toHaveBeenCalledTimes(3);
-            [otherIssuerKeysRound, otherParametersRound, otherCoordinatorRound].forEach(round =>
-                expect(logger.warn).toHaveBeenCalledWith(
-                    `Skipping round ~~${round.Id}~~. Its id does not match its parameters and coordinator`,
-                ),
-            );
         });
 
         it('does not keep a joined round whose status no longer matches its id', () => {
-            const logger = { ...noopLogger, warn: jest.fn() };
             const statusRound = createNumberedRound(65, {});
             const joinedRound = new CoinjoinRound(statusRound, prison, server?.requestOptions);
 
@@ -169,12 +159,10 @@ describe('selectRound', () => {
                 prison,
                 statusRounds: [withOtherIssuerKeys(statusRound)],
                 coinjoinRounds: [joinedRound],
-                options: { ...server?.requestOptions, logger },
+                options: server?.requestOptions,
             });
 
             expect(result).toEqual([]);
-            // The client leaves the round, it does not skip it.
-            expect(logger.warn).not.toHaveBeenCalled();
         });
 
         it('releases inputs waiting for a skipped blame round', () => {

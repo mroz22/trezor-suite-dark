@@ -70,21 +70,6 @@ const isRoundFeeAboveAccountLimit = ({
     return isFeeAboveLimit;
 };
 
-// Ids of skipped rounds which were already logged. Rounds are listed by the status for minutes
-// and getRoundCandidates runs on every status update.
-const loggedSkippedRounds = new Set<string>();
-const LOGGED_SKIPPED_ROUNDS_LIMIT = 100;
-
-const logSkippedRoundOnce = (roundId: string, log: () => void) => {
-    if (loggedSkippedRounds.has(roundId)) return;
-
-    if (loggedSkippedRounds.size >= LOGGED_SKIPPED_ROUNDS_LIMIT) {
-        loggedSkippedRounds.clear();
-    }
-    loggedSkippedRounds.add(roundId);
-    log();
-};
-
 // Basic preselect CoinjoinRound candidates
 // reuse existing CoinjoinRounds or create new one
 export const getRoundCandidates = ({
@@ -107,11 +92,7 @@ export const getRoundCandidates = ({
             // CoinjoinRound.onPhaseChange leaves it.
             if (coinjoinRounds.some(({ id }) => id === round.Id)) return false;
 
-            logSkippedRoundOnce(round.Id, () =>
-                logger.warn(
-                    `Skipping round ~~${round.Id}~~. Its id does not match its parameters and coordinator`,
-                ),
-            );
+            // no round is created for these inputs, so nothing else would release them
             releaseRefusedBlameRound({ blameOf: round.BlameOf, prison, logger });
 
             return false;
