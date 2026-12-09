@@ -163,15 +163,27 @@ Ask the owner before reversing any of these.
   Tor and discreet mode on by default. Functional traffic stays: blockchain backends, fiat rates, token definitions,
   firmware, Earn data, the country lookup and image proxy on `services.trezor.io`, Blockaid checks through
   `cdn.trezor.io`. One exception the fork keeps for now: a TRX vote in Earn is registered with Trezor's Earn server by
-  its transaction id, and removing that breaks voting. The website lists this traffic as it is on `main` (Working here,
+  its transaction id, and removing that breaks voting. MEV protection is off by default (2026-12-09): turned on in
+  Settings, it sends Solana mainnet transactions through the Blink Labs relay on `sol.trezor.io` and EVM transactions
+  through the alternative RPC of Trezor's Blockbook. The website lists this traffic as it is on `main` (Working here,
   Website).
 - Kept on purpose: the backend User-Agent `Trezor Suite <version>` (blends in with Trezor Suite users) and the
   SatoshiLabs copyright and author. `process.env.VERSION` has no suffix, because it is sent in the backend User-Agent.
 - Coinjoin: upstream Privacy accounts plus the kruw.io default coordinator (tested by the owner). Upstream refuses
   rounds with fewer than 21 inputs on mainnet (2 on test networks) and solo coinjoins; the fork adds the other
   client-side defences against a malicious coordinator, each its own upstream-bound commit (2026-11-21): checks of the
-  round id, of the ownership proofs and inputs of other participants, of own inputs and outputs and of blame rounds.
-  Coordinators older than WalletWasabi 2.3.0 lose their blame rounds.
+  round id, of the ownership proofs and inputs of other participants, of own inputs and outputs and of blame rounds,
+  output scripts never reused after a failed round except in its blame rounds, outputs only on change addresses up to
+  the last used one plus 20 (the discovery lookout of 50 stays), and mixing stops with an error message when the
+  coordinator provably lies. Coordinators older than WalletWasabi 2.3.0 lose their blame rounds. Users choose the
+  coordinator from the list in the build (kruw and OpenCoordinator, both without a coordinator fee; upstream caps any
+  other coordinator at 0.3 %), in a Privacy account's Coinjoin setup, one choice per network for all its Privacy
+  accounts, and the choice is kept (2026-11-21). The Coinjoin setup always shows its settings, the coordinator included:
+  Recommended shows the values a session uses, read-only, and keeps the network's coordinator choice; Custom makes them
+  editable (2026-11-23). No automatic switch to another coordinator, no detection of a coordinator that stops responding
+  while Suite runs (only the check when the client starts, the rest goes to the log) and no custom coordinator address
+  for now. Which coordinators the list names is the owner's decision; OpenCoordinator was added on 2026-11-22. Suite
+  Dark contacts it only once the user chooses it.
 - Password manager: upstream's Dropbox-based experimental feature, only renamed. Upstream does not save the
   experimental toggle (`packages/suite/src/actions/suite/storageActions.ts`), so it is off after every restart.
 - Minimal diff: prefer a default, flag or render site over editing many upstream lines; put fork-only values in
@@ -222,6 +234,8 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
   only in unit tests. The coinjoin log names refused ownership proofs and rounds an account skips for its fee limits
   (`Skipping round`); rounds skipped for a minimum input count below 21, a minimum output amount of 0.0001 BTC or more
   or a round id that does not match its parameters are not logged.
+- OpenCoordinator was only checked through its status on 2026-11-22 and has not mixed with Suite Dark, and changing
+  the coordinator in the Coinjoin setup (`CoinjoinService.replaceClient`) has not run in the desktop app yet.
 
 ## Working here
 
@@ -303,13 +317,15 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
   checked in the commit body.
 - Tests that encode fork behaviour: `suite-common/message-system/src/messageSystemActions.test.ts` sets
   `configSource: 'remote'`; `packages/suite/src/middlewares/onboarding/onboardingMiddleware.test.ts` keeps analytics
-  unconfirmed; `suite/coinjoin/src/config.test.ts` expects the kruw coordinator;
-  `packages/suite/mocks/mockInitialAppState.ts` keeps the light theme for upstream tests;
-  `suite-common/assets/src/homeAssetTableFeedbackThunks.test.ts` and
-  `suite-common/feedback/src/sendFeedbackAction.test.ts` expect that nothing is sent. The two device-connect eShop tests
-  in `suite/flags/src/flagsSlice.test.ts` now pass trivially. `suite/regions/src/regionsSelectors.test.ts` expects every
-  language to be restricted; the upstream tests of trading UI (`Navigation.test.tsx`, `TradingRouteGuard.test.tsx`,
-  `TradingFormEmbed.test.tsx`, `EarnStakingAccountRow.test.tsx`) mock `IS_TRADING_HIDDEN` to `false`.
+  unconfirmed; `suite/coinjoin/src/config.test.ts` expects the btc list kruw then OpenCoordinator, both with no
+  coordinator fee and no backend; `packages/suite/mocks/mockInitialAppState.ts` keeps the light theme for upstream
+  tests; `suite-common/assets/src/homeAssetTableFeedbackThunks.test.ts` and
+  `suite-common/feedback/src/sendFeedbackAction.test.ts` expect that nothing is sent;
+  `packages/suite/src/actions/wallet/stakeActions.test.ts` pushes without MEV protection. The two device-connect eShop
+  tests in `suite/flags/src/flagsSlice.test.ts` now pass trivially. `suite/regions/src/regionsSelectors.test.ts` expects
+  every language to be restricted; the upstream tests of trading UI (`Navigation.test.tsx`,
+  `TradingRouteGuard.test.tsx`, `TradingFormEmbed.test.tsx`, `EarnStakingAccountRow.test.tsx`) mock `IS_TRADING_HIDDEN`
+  to `false`.
 - A test fails in a package you did not edit: check the known failures below, then run it on `develop`. If it fails
   there too, it is upstream's. If not, adapt the test or shared mock inside the fork commit that changed the
   behaviour and add it to the list above.
