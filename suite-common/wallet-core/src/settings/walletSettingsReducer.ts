@@ -36,7 +36,10 @@ const initialState: WalletSettingsState = {
     enabledNetworks: [],
     suspiciousTransactionsFilter: {},
     bitcoinAmountUnit: PROTO.AmountUnit.BITCOIN,
-    mevProtection: true,
+    // Suite Dark: off, so a broadcast reaches only the backend. On, Solana mainnet transactions go
+    // through the Blink Labs relay (sol.trezor.io/send/mev) and the others through the alternative
+    // RPC of Trezor's Blockbook. Settings > General turns it on.
+    mevProtection: false,
     networkReserve: true,
     isAutoEjectEnabled: false,
     addressDisplayType: AddressDisplayOptions.CHUNKED,
