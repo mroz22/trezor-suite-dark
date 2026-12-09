@@ -1,3 +1,5 @@
+import { noopLogger } from '@trezor/logger';
+
 import { createServer } from '../../../mocks/server';
 import {
     DEFAULT_ROUND,
