@@ -6,7 +6,9 @@ import { Translation } from '@suite/intl';
 import { Column, H3, Modal, Paragraph } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { StarFourIcon } from '@trezor/icons';
-import { SUITE_URL } from '@trezor/urls';
+
+// Suite Dark: its own website instead of Trezor Suite's download page.
+const SUITE_DARK_URL = 'https://www.suite-dark.fyi/';
 
 interface EarlyAccessDisableProps {
     hideWindow: () => void;
@@ -61,7 +63,7 @@ export const EarlyAccessDisable = ({ hideWindow }: EarlyAccessDisableProps) => {
             onCancel={hideWindow}
             bottomContent={
                 <>
-                    <Modal.Button href={SUITE_URL}>
+                    <Modal.Button href={SUITE_DARK_URL}>
                         <Translation id="TR_EARLY_ACCESS_REINSTALL" />
                     </Modal.Button>
                     <Modal.Button onClick={hideWindow} intent="neutral" priority="secondary">

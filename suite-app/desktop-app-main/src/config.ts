@@ -42,6 +42,7 @@ export const allowedDomains = [
     'xrplcluster.com', // XRP Ledger cluster, hosted by XRP Ledger Foundation
     'xrpl.ws', // XRP Ledger cluster, hosted by XRP Ledger Foundation
     's2.ripple.com', // XRP Ledger cluster, hosted by Ripple
+    'dl.suite-dark.fyi', // Suite Dark update feed
     ...(isDevEnv ? allowedDomainsDev : []),
 ];
 
@@ -52,6 +53,7 @@ export const silentlyBlockedDomains = [
 // Restrict Desktop Update to these remote URLs (localhost domains are also allowed).
 // Update installation is already gated by signature verification, so this is only an additional layer.
 export const allowedDesktopUpdateRemoteDomains = [
+    'dl.suite-dark.fyi', // Suite Dark update feed
     'trezor.io', // Production server
     'sldev.cz', // Test environment, available only with VPN
 ];

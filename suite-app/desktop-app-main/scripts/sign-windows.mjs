@@ -16,6 +16,14 @@ const signWindows = async configuration => {
         return;
     }
 
+    // Suite Dark: release builds have no Windows certificate; they stay unsigned.
+    if (!process.env.WINDOWS_SIGN_CERTIFICATE_NAME) {
+        // eslint-disable-next-line no-console
+        console.log('No Windows signing certificate, not signing');
+
+        return;
+    }
+
     // do not include passwords or other sensitive data in the file
     // rather create environment variables with sensitive data
     const CERTIFICATE_NAME = process.env.WINDOWS_SIGN_CERTIFICATE_NAME;
