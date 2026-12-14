@@ -84,7 +84,9 @@ const getOsName = () => {
 
 const getNativeOsVersion = () => '';
 
-export const getJWSPublicKey = () => (isCodesignBuild() ? publicKey.codesign : publicKey.dev);
+// Suite Dark: the bundled message-system config is signed with the development key in every build, release
+// builds included (the production key is Trezor's), so only the development key can verify it.
+export const getJWSPublicKey = () => publicKey.dev;
 
 export const envUtils: EnvUtils = {
     isWeb,
