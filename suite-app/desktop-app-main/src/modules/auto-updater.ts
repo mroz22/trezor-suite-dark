@@ -9,6 +9,7 @@ import {
 
 import { type HandshakeElectron } from '@suite/desktop-app-api';
 import { isDevEnv, isFeatureFlagEnabled } from '@suite-common/suite-utils';
+import { isCodesignBuild } from '@trezor/env-utils';
 import { bytesToHumanReadable, serializeError } from '@trezor/utils';
 
 import { type ModuleInit, mainThreadEmitter } from './module';
@@ -24,8 +25,10 @@ export const SERVICE_NAME = 'auto-updater';
 
 const defaultFeedURLs = {
     // This should correspond with the publish.url value in electron-builder-config.js file.
-    latest: 'https://data.trezor.io/suite/releases/desktop/latest',
-    preRelease: 'https://data.trezor.io/suite/releases/desktop/canary',
+    // Suite Dark: its own feeds, filled by .github/workflows/suite-dark-release.yml: stable releases
+    // from `main`, Early Access releases from `staging`.
+    latest: 'https://dl.suite-dark.fyi/desktop/latest',
+    preRelease: 'https://dl.suite-dark.fyi/desktop/beta',
 };
 
 // Runtime flags
@@ -56,6 +59,14 @@ const getFeedURL = ({ allowPrerelease = false, logger }: GetFeedURLParams) => {
 export const init: ModuleInit = ({ mainWindowProxy, store, logger }) => {
     if (!isFeatureFlagEnabled('DESKTOP_AUTO_UPDATER') && !enableUpdater) {
         logger.info(SERVICE_NAME, 'Disabled via feature flag');
+
+        return;
+    }
+
+    // Suite Dark: only release builds update themselves. A development build (the staging build
+    // included) would otherwise replace itself with the latest release.
+    if (!isCodesignBuild() && !enableUpdater) {
+        logger.info(SERVICE_NAME, 'Disabled - not a release build');
 
         return;
     }
