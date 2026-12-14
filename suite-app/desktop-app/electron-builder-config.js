@@ -2,6 +2,10 @@ const schemes = require('./uriSchemes.json');
 const { suiteVersion } = require('../../packages/suite/package.json');
 
 const isCodesignBuild = process.env.IS_CODESIGN_BUILD === 'true';
+// Suite Dark: the release workflow sets SUITE_DARK_VERSION (`<suiteVersion>-suitedark.<UTC timestamp>`), so
+// every release is newer for the auto-updater. process.env.VERSION keeps the plain suiteVersion, because it is
+// sent in the backend User-Agent.
+const appVersion = process.env.SUITE_DARK_VERSION || suiteVersion;
 
 const commonFiles = [
     // defaults are https://www.electron.build/configuration#files
@@ -33,7 +37,7 @@ module.exports = {
     // distinguish between dev and prod builds
     appId: `io.suitedark.app${isCodesignBuild ? '' : '.dev'}`,
     extraMetadata: {
-        version: suiteVersion,
+        version: appVersion,
         // Distinguishes dev and prod builds so a different userDataDir is used.
         // This is the on-disk identity of existing installations, so it must not follow
         // package renames.
@@ -74,7 +78,10 @@ module.exports = {
     },
     publish: {
         provider: 'generic',
-        url: 'https://data.trezor.io/suite/releases/desktop/latest',
+        // Suite Dark: its own update feed, see auto-updater.ts.
+        url: 'https://dl.suite-dark.fyi/desktop/latest',
+        // The prerelease version would otherwise write suitedark*.yml instead of the latest*.yml the app reads.
+        channel: 'latest',
     },
     dmg: {
         sign: false,
@@ -101,7 +108,9 @@ module.exports = {
             identity: isCodesignBuild ? undefined : '-',
             entitlements: 'entitlements.mac.inherit.plist',
             entitlementsInherit: 'entitlements.mac.inherit.plist',
-            hardenedRuntime: isCodesignBuild,
+            // Suite Dark: releases are signed with a self-signed certificate and not notarized. The hardened
+            // runtime only serves notarization, and its library validation needs an Apple team id.
+            hardenedRuntime: false,
         },
         files: [
             'entitlements.mac.inherit.plist',
@@ -176,9 +185,11 @@ module.exports = {
         }),
         // Not just exe, but all binaries have to be signed, because Smart App Control blocks all unsigned PE images.
         signExts: ['.exe', '.dll', '.node'],
+        // Suite Dark: its Windows releases are not Authenticode-signed (no publisherName), so the updater must not
+        // check an Authenticode signature; it still verifies the GPG signature of every update.
+        verifyUpdateCodeSignature: false,
         sign: {
             type: 'signtool',
-            publisherName: ['SatoshiLabs, s.r.o.', 'Trezor Company s.r.o.'],
             // TODO #14482: when Electron-main is migrated to ESM, and we declare whole desktop-app package as ESM, rename .mjs files to .js
             sign: '../desktop-app-main/scripts/sign-windows.mjs',
         },

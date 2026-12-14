@@ -7,7 +7,7 @@
 export const FLAGS = {
     FILE_SYSTEM_SYNC: false, // File system sync (used for labeling)
     ONION_LOCATION_META: true, // Show TOR onion-location meta tag in page head
-    DESKTOP_AUTO_UPDATER: false, // Suite Dark: off until the fork has its own update feed
+    DESKTOP_AUTO_UPDATER: true, // Suite Dark: only release builds use it (auto-updater.ts)
 } as const;
 
 // Web specific flags
