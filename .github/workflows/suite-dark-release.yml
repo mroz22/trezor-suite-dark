@@ -1,0 +1,331 @@
+name: "[Suite Dark] Release"
+
+# Builds the desktop app for macOS (x64, arm64), Linux (x64, arm64 AppImage) and Windows (x64) as a release build
+# and publishes it to an update feed on https://dl.suite-dark.fyi, which the auto-updater of every release build
+# reads (auto-updater.ts). SUITE_DARK.md (Releases) describes the process and the keys.
+#
+# - Run workflow on `main` (Actions, workflow_dispatch): a stable release, feed desktop/latest. Only by hand: `main`
+#   is force-pushed in every sync and promotion, and the owner releases it once its upstream base has been through
+#   Early Access.
+# - Push to `staging` (a merged pull request, a sync or a promotion): an Early Access release, feed desktop/beta,
+#   for the users who joined the Early Access Program in Settings. Its version ends in `.eap`. A newer push cancels
+#   the build of an older one.
+# - Run workflow on `staging`: the same as a push, to repeat an Early Access release.
+# - Push to `ci/release-*`: build only, the artifacts stay on the workflow run for 3 days.
+#
+# A release build is a codesign build (IS_CODESIGN_BUILD=true: app name Suite Dark, profile suitedark-desktop,
+# production endpoints, no DevTools) signed with Suite Dark's own keys, never Trezor's: a self-signed macOS
+# certificate (not notarized), no Windows certificate, and a GPG signature of every installer, which the updater
+# checks before it installs anything. The bundled message-system config stays signed with the development key
+# (getJWSPublicKey in @trezor/env-utils).
+
+on:
+  push:
+    branches:
+      - staging
+      - "ci/release-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A sync pushes `staging` several times; only its last state becomes an Early Access release. The feed stays
+  # consistent when a publish is cancelled, because the latest*.yml files are uploaded last.
+  cancel-in-progress: ${{ github.ref == 'refs/heads/staging' }}
+
+env:
+  NX_NO_CLOUD: "true"
+  PMG_DISABLE_TELEMETRY: "true"
+  PUBLISH: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging') && 'true' || 'false' }}
+  # The feed directory under https://dl.suite-dark.fyi/desktop/.
+  CHANNEL: ${{ github.ref == 'refs/heads/staging' && 'beta' || 'latest' }}
+  # Git LFS bandwidth is limited: every job fetches only the objects its build bundles.
+  LFS_COMMON: "networks/cardano/**,packages/connect-data/files/**"
+
+jobs:
+  prepare:
+    name: Version and signing keys
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pinned as upstream pins it
+        with:
+          persist-credentials: false
+      - name: Branch
+        # A manual run publishes only from `main` or `staging`; other branches build through `ci/release-*`.
+        if: github.event_name == 'workflow_dispatch' && env.PUBLISH != 'true'
+        run: |
+          echo "::error::Run the release workflow on main or staging"
+          exit 1
+      - name: Version
+        id: version
+        # Every release is newer than the one before for the updater, in both channels: the timestamp decides, so
+        # an Early Access user who opts out gets the next stable release. Seconds, because a stable and an Early
+        # Access release started in the same minute would otherwise compare by their suffixes. The commit (g<sha>,
+        # alphanumeric for semver) only names the build. process.env.VERSION keeps suiteVersion.
+        run: |
+          suite_version=$(node -p 'require("./packages/suite/package.json").suiteVersion')
+          version="${suite_version}-suitedark.$(date -u +%Y%m%d%H%M%S)"
+          if [ "$CHANNEL" = beta ]; then version="$version.eap"; fi
+          version="$version.g${GITHUB_SHA::8}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Fail closed without the signing keys
+        # An unsigned installer in the feed would fail every update check, so a release never builds without them.
+        env:
+          GPG_KEY: ${{ secrets.SUITE_DARK_GPG_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.SUITE_DARK_GPG_PASSPHRASE }}
+          MAC_CERT: ${{ secrets.SUITE_DARK_MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.SUITE_DARK_MAC_CERT_PASSWORD }}
+          DL_SSH_KEY: ${{ secrets.SUITE_DARK_DL_SSH_KEY }}
+        run: |
+          missing=""
+          for name in GPG_KEY GPG_PASSPHRASE MAC_CERT MAC_CERT_PASSWORD; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ "$PUBLISH" = true ] && [ -z "$DL_SSH_KEY" ]; then missing="$missing DL_SSH_KEY"; fi
+          if [ -n "$missing" ]; then
+            echo "::error::Missing release secrets:$missing"
+            exit 1
+          fi
+
+  renderer:
+    name: Electron renderer bundle
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pinned as upstream pins it
+        with:
+          persist-credentials: false
+      - name: Git LFS objects
+        # The bundle carries build/static/bin, which electron-builder packages for macOS and Linux: their tor and
+        # coinjoin binaries come from here, not from the desktop job.
+        run: git lfs pull --include="$LFS_COMMON,suite/app-assets/files/bin/**/mac-*/**,suite/app-assets/files/bin/**/linux-*/**"
+      - name: Install dependencies
+        uses: ./.github/actions/minimal-yarn-install
+        with:
+          focus: "trezor-suite @suite-app/desktop-app-renderer @trezor/suite @suite/app-assets @trezor/transport-bridge @suite-common/message-system"
+      - name: Build libs
+        # Without IS_CODESIGN_BUILD: the message-system config is signed with the development key.
+        run: |
+          yarn message-system-sign-config
+          yarn workspace @suite/app-assets build:lib
+          yarn workspace @trezor/transport-bridge build:lib
+      - name: Build Electron renderer bundle
+        env:
+          IS_CODESIGN_BUILD: "true"
+        run: yarn workspace @suite-app/desktop-app-renderer build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pinned as upstream pins it
+        with:
+          path: suite-app/desktop-app/build
+          key: suite-dark-renderer-${{ github.sha }}-${{ github.run_id }}
+
+  desktop:
+    name: Build ${{ matrix.platform }}
+    needs: [prepare, renderer]
+    # macOS on the Intel runner: the arm64 runners (upstream's macos-15) were repeatedly not acquired for capacity
+    # reasons. It cross-builds arm64 like x64; native binaries for both come from yarn-target-architectures.
+    runs-on: ${{ matrix.platform == 'mac' && 'macos-15-intel' || 'ubuntu-latest' }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: true
+      matrix:
+        platform: [linux, mac]
+    env:
+      SUITE_DARK_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pinned as upstream pins it
+        with:
+          persist-credentials: false
+      - name: Git LFS objects
+        run: git lfs pull --include="$LFS_COMMON"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # pinned as upstream pins it
+        with:
+          node-version-file: ".nvmrc"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pinned as upstream pins it
+        with:
+          path: suite-app/desktop-app/build
+          key: suite-dark-renderer-${{ github.sha }}-${{ github.run_id }}
+          fail-on-cache-miss: true
+      - name: Install native binaries for every target architecture
+        uses: ./.github/actions/yarn-target-architectures
+        with:
+          platform: ${{ matrix.platform }}
+      - name: Install deps and build libs
+        run: |
+          yarn workspaces focus trezor-suite @suite-app/desktop-app @suite-app/desktop-app-renderer @suite-app/desktop-app-main @trezor/suite @suite/app-assets @trezor/transport-bridge @suite-common/message-system
+          yarn message-system-sign-config
+          yarn workspace @suite/app-assets build:lib
+          yarn workspace @trezor/transport-bridge build:lib
+      - name: Trust the macOS signing certificate
+        # Self-signed: codesign lists the identity as valid only once the certificate is trusted for code signing.
+        if: matrix.platform == 'mac'
+        env:
+          MAC_CERT: ${{ secrets.SUITE_DARK_MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.SUITE_DARK_MAC_CERT_PASSWORD }}
+        run: |
+          echo "$MAC_CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          openssl pkcs12 -in "$RUNNER_TEMP/cert.p12" -passin env:MAC_CERT_PASSWORD -nokeys -clcerts -legacy \
+            -out "$RUNNER_TEMP/cert.pem" 2>/dev/null ||
+            openssl pkcs12 -in "$RUNNER_TEMP/cert.p12" -passin env:MAC_CERT_PASSWORD -nokeys -clcerts -out "$RUNNER_TEMP/cert.pem"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/cert.pem"
+          rm "$RUNNER_TEMP/cert.p12"
+      - name: Build ${{ matrix.platform }}
+        env:
+          IS_CODESIGN_BUILD: "true"
+          CSC_LINK: ${{ matrix.platform == 'mac' && secrets.SUITE_DARK_MAC_CERT_P12 || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.SUITE_DARK_MAC_CERT_PASSWORD || '' }}
+          CSC_FOR_PULL_REQUEST: "true"
+        run: |
+          yarn workspace @suite-app/desktop-app build:app
+          out=suite-app/desktop-app/build-electron
+          if [ "${{ matrix.platform }}" = "mac" ]; then
+            # One electron-builder run per arch, as upstream does (hdiutil fails in a combined run). Each run writes
+            # latest-mac.yml for its own arch; the updater picks the file for its arch from one merged list.
+            yarn workspace @suite-app/desktop-app build:app:electron --publish never --mac --x64
+            mv "$out/latest-mac.yml" "$RUNNER_TEMP/latest-mac-x64.yml"
+            yarn workspace @suite-app/desktop-app build:app:electron --publish never --mac --arm64
+            (cd suite-app/desktop-app && node -e '
+              const fs = require("fs");
+              const yaml = require("js-yaml");
+              const [arm64File, x64File] = process.argv.slice(1);
+              const arm64 = yaml.load(fs.readFileSync(arm64File, "utf8"));
+              const x64 = yaml.load(fs.readFileSync(x64File, "utf8"));
+              arm64.files = [...arm64.files, ...x64.files];
+              fs.writeFileSync(arm64File, yaml.dump(arm64, { lineWidth: -1 }));
+            ' "../../$out/latest-mac.yml" "$RUNNER_TEMP/latest-mac-x64.yml")
+            codesign --verify --deep --strict --verbose=2 "$out"/mac-arm64/*.app
+          else
+            yarn workspace @suite-app/desktop-app build:app:electron:linux
+          fi
+      - name: No Git LFS pointers in the app
+        # A missing LFS object is packaged as a 132-byte pointer file; the app then hangs at the Tor start.
+        run: |
+          if grep -rlI '^version https://git-lfs.github.com/spec/v1' suite-app/desktop-app/build-electron/*/ 2>/dev/null; then
+            echo "::error::Git LFS pointer files were packaged instead of their objects"
+            exit 1
+          fi
+      - name: GPG signatures
+        env:
+          GPG_KEY: ${{ secrets.SUITE_DARK_GPG_KEY }}
+          GPG_CSC_KEY_PASSWORD: ${{ secrets.SUITE_DARK_GPG_PASSPHRASE }}
+        run: bash .github/suite-dark-release/gpg-sign.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # pinned as upstream pins it
+        with:
+          name: suite-dark-${{ matrix.platform }}
+          path: |
+            suite-app/desktop-app/build-electron/SuiteDark-*
+            suite-app/desktop-app/build-electron/latest*.yml
+          retention-days: 3
+          if-no-files-found: error
+
+  desktop-win:
+    name: Build win
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container:
+      image: electronuserland/builder:22-wine-10.26@sha256:7e725c402e1a950b901263107da1c63afae9a2db02d5eed97102bd68f0decb59
+      options: --user 1001
+    env:
+      SUITE_DARK_VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pinned as upstream pins it
+        with:
+          persist-credentials: false
+      - name: Git LFS objects
+        run: git lfs pull --include="$LFS_COMMON,suite/app-assets/files/bin/**/win-*/**"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # pinned as upstream pins it
+        with:
+          node-version-file: ".nvmrc"
+      - name: Install native binaries for every target architecture
+        uses: ./.github/actions/yarn-target-architectures
+        with:
+          platform: win
+      - name: Install deps and build libs
+        run: |
+          yarn workspaces focus trezor-suite @suite-app/desktop-app @suite-app/desktop-app-renderer @suite-app/desktop-app-main @trezor/suite @suite/app-assets @trezor/transport-bridge @suite-common/message-system
+          yarn message-system-sign-config
+          yarn workspace @suite/app-assets build:lib
+          yarn workspace @trezor/transport-bridge build:lib
+      - name: Build win
+        env:
+          IS_CODESIGN_BUILD: "true"
+        run: yarn workspace @suite-app/desktop-app build:win
+      - name: No Git LFS pointers in the app
+        # A missing LFS object is packaged as a 132-byte pointer file; the app then hangs at the Tor start.
+        run: |
+          if grep -rlI '^version https://git-lfs.github.com/spec/v1' suite-app/desktop-app/build-electron/*/ 2>/dev/null; then
+            echo "::error::Git LFS pointer files were packaged instead of their objects"
+            exit 1
+          fi
+      - name: GPG signatures
+        env:
+          GPG_KEY: ${{ secrets.SUITE_DARK_GPG_KEY }}
+          GPG_CSC_KEY_PASSWORD: ${{ secrets.SUITE_DARK_GPG_PASSPHRASE }}
+        run: bash .github/suite-dark-release/gpg-sign.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # pinned as upstream pins it
+        with:
+          name: suite-dark-win
+          path: |
+            suite-app/desktop-app/build-electron/SuiteDark-*
+            suite-app/desktop-app/build-electron/latest*.yml
+          retention-days: 3
+          if-no-files-found: error
+
+  publish:
+    name: Publish to dl.suite-dark.fyi
+    # The env context is not available in a job condition.
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging'
+    needs: [prepare, desktop, desktop-win]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # pinned as upstream pins it
+        with:
+          pattern: suite-dark-*
+          path: feed
+          merge-multiple: true
+      - name: Check the feed
+        run: |
+          cd feed
+          ls -la
+          for f in *.dmg *.zip *.AppImage *.exe; do
+            [ -f "$f.asc" ] || { echo "::error::$f has no GPG signature"; exit 1; }
+          done
+          for y in latest.yml latest-mac.yml latest-linux.yml latest-linux-arm64.yml; do
+            grep -q "^version: ${{ needs.prepare.outputs.version }}$" "$y" || { echo "::error::$y is not version ${{ needs.prepare.outputs.version }}"; exit 1; }
+          done
+      - name: Upload
+        # The installers and signatures first, the latest*.yml files last, so the updater never sees a version whose
+        # files are not there yet. The upload key is jailed to /var/lib/dl/desktop on the server (rrsync).
+        # With the latest*.yml files come the download links of the website: symlinks without the version, such as
+        # SuiteDark-mac-arm64.dmg, to the installers and their signatures.
+        env:
+          DL_SSH_KEY: ${{ secrets.SUITE_DARK_DL_SSH_KEY }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          install -m 600 /dev/null "$RUNNER_TEMP/dl_key"
+          printf '%s\n' "$DL_SSH_KEY" > "$RUNNER_TEMP/dl_key"
+          echo "dl.suite-dark.fyi ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIovcDqOsv9mx3YAHaM/r3YBtsQRr84GrQ4XfvhnvunR" > "$RUNNER_TEMP/known_hosts"
+          ssh="ssh -i $RUNNER_TEMP/dl_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          cd feed
+          rsync -rt -e "$ssh" --partial --exclude 'latest*.yml' ./ "dl@dl.suite-dark.fyi:$CHANNEL/"
+          for f in *.dmg *.exe *.AppImage; do
+            link="${f/-$VERSION-/-}"
+            ln -s "$f" "$link"
+            ln -s "$f.asc" "$link.asc"
+          done
+          rsync -lt -e "$ssh" ./latest*.yml $(find . -maxdepth 1 -type l) "dl@dl.suite-dark.fyi:$CHANNEL/"
+          rm "$RUNNER_TEMP/dl_key"
+      - name: Check the published feed
+        run: |
+          for y in latest.yml latest-mac.yml latest-linux.yml latest-linux-arm64.yml; do
+            curl -fsS "https://dl.suite-dark.fyi/desktop/$CHANNEL/$y" | grep -q "^version: ${{ needs.prepare.outputs.version }}$"
+          done
+          for link in SuiteDark-mac-arm64.dmg SuiteDark-mac-x64.dmg SuiteDark-win-x64.exe \
+            SuiteDark-linux-x86_64.AppImage SuiteDark-linux-arm64.AppImage; do
+            curl -fsS "https://dl.suite-dark.fyi/desktop/$CHANNEL/$link.asc" | grep -q 'BEGIN PGP SIGNATURE'
+            curl -fsSI "https://dl.suite-dark.fyi/desktop/$CHANNEL/$link" > /dev/null
+          done
