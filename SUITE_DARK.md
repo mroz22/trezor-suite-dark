@@ -196,19 +196,58 @@ Ask the owner before reversing any of these.
 
 Do not start these without the owner. "Content first, then the update and release process."
 
-- Release and update process: own update feed, a release flag instead of `IS_CODESIGN_BUILD`, a GPG key for update
-  signatures, a stable self-signed macOS identity, version suffix in Settings, release builds in CI, hosting. Until then the
-  auto-updater is off and every build is a non-codesign build: app name `Suite Dark Dev` (window title, menu, THP
-  pairing; product and bundle name stay `Suite Dark`), app id `io.suitedark.app.dev`, profile `suitedark-desktop-dev`,
-  DevTools enabled, and upstream development endpoints wherever upstream switches on `isCodesignBuild()` (for example
-  the `develop` channel of token definitions and the Suite Sync relay `suite-sync-dev.suite.sldev.cz`). The bundled
-  message-system config is signed with the development key, which only a non-codesign build accepts.
+- Release extras (2026-12-14, see Releases): macOS notarization (needs an Apple developer account), Authenticode
+  signing on Windows, a pre-release channel, the release version with its suffix in Settings, and removing old
+  installers from the feed.
 - Features of the old fork, each a separate decision: password manager on Suite Sync (with a Dropbox import and a
   relay choice), verified contacts, installing Firmware Dark from Settings, the password-autofill browser extension.
   Dropped: WARD, NIP-17 chat, linky, satellites, connection requests, AuthLabel, appSecrets.
 - Further coinjoin defences (2026-11-20): a spot check of other participants' inputs against Blockbook (new metadata
   for SatoshiLabs, little gain), polling the coordinator status under its own Tor identity with `RoundCheckpoints`,
   and a mining fee cap that does not come from the coordinator's data.
+
+## Releases
+
+Decided by the owner on 2026-12-14. GitHub stays the primary repository for development; the self-hosted forge
+https://forge.suite-dark.fyi/ is a backup (a pull mirror of this repository) and the release channel.
+
+- Two channels, like upstream's stable and Early Access releases (owner, 2026-12-14).
+  `.github/workflows/suite-dark-release.yml` builds macOS (x64, arm64), Linux (x64, arm64 AppImage) and Windows (x64)
+  on GitHub-hosted runners and publishes them:
+    - Stable: the owner runs the workflow on `main` (Actions, Run workflow), published to
+      https://dl.suite-dark.fyi/desktop/latest, the auto-updater's default feed. Only by hand (owner, 2026-12-15):
+      `main` is force-pushed in every sync and promotion, and a stable release comes after its upstream base has been
+      through Early Access, typically right after a promotion.
+    - Early Access: every push to `staging` (a merged pull request, a sync or a promotion) is a release, published
+      to https://dl.suite-dark.fyi/desktop/beta; a newer push cancels the build of an older one. The updater reads
+      this feed once the user joins the Early Access Program in Settings. Opting out keeps the installed Early Access version until a newer stable release comes out; the
+      opt-out dialog links to the Suite Dark website instead of Trezor Suite's download page.
+    - Run workflow on `staging` repeats an Early Access release.
+    - Test: a push to a `ci/release-*` branch builds the same without publishing (standing permission for `ci/*`
+      branches, see `AGENTS.md`).
+- The feeds are served by Caddy from `/var/lib/dl/desktop` on the edge server; the upload key is jailed there with
+  `rrsync`.
+- A release build is a codesign build (`IS_CODESIGN_BUILD=true`): app name `Suite Dark`, app id `io.suitedark.app`,
+  profile `suitedark-desktop`, no DevTools, and upstream's production endpoints wherever upstream switches on
+  `isCodesignBuild()` (Suite Sync relay, token definitions `stable`, Earn). Every other build is a development build:
+  `Suite Dark Dev`, `io.suitedark.app.dev`, profile `suitedark-desktop-dev`, DevTools, development endpoints. The two
+  profiles are separate; nothing migrates between them.
+- The bundled message-system config is signed with the development key in every build, because the production key is
+  Trezor's; `getJWSPublicKey` in `@trezor/env-utils` therefore always returns the development key.
+- Only release builds update themselves (`auto-updater.ts`): a development build, the daily `staging` build included,
+  would otherwise replace itself with the release. The version of a release is
+  `<suiteVersion>-suitedark.<UTC yyyymmddHHMM>[.eap].g<commit>`, `.eap` in Early Access (`SUITE_DARK_VERSION` in
+  `electron-builder-config.js`), so each release is newer than the one before in both channels and names its commit;
+  `process.env.VERSION` keeps the plain `suiteVersion` for the backend User-Agent. The updater reads `latest*.yml` in
+  either feed (publish `channel: 'latest'`); one `latest-mac.yml` lists both macOS architectures.
+- Keys, all Suite Dark's own, generated on 2026-12-14; the private parts are GitHub Actions secrets of this repository
+  and the owner keeps a copy outside the repository. `SUITE_DARK_GPG_KEY` and `SUITE_DARK_GPG_PASSPHRASE` sign every
+  installer; the updater verifies the signature with `suite-app/desktop-app-main/scripts/app-key.asc` before it
+  installs (fingerprint `77CB9C2469EF4A4953AF52F7411B5B689C74FBD0`). `SUITE_DARK_MAC_CERT_P12` (base64) and
+  `SUITE_DARK_MAC_CERT_PASSWORD`: the self-signed code-signing certificate `Suite Dark Release Signing`; macOS installs
+  an update only when it is signed by the same identity as the installed app, so never replace it without a plan for
+  existing installations. `SUITE_DARK_DL_SSH_KEY`: the upload key. Windows builds are unsigned, so the updater does not
+  check a publisher name there.
 
 ## Known gaps
 
@@ -219,8 +258,10 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
   `anchor-` open Trezor Suite if it is installed. The upstream `hid-bridge` check in `custom-protocols.ts` cannot fire.
 - Coin URI schemes (`bitcoin:` …) are claimed by both Suite Dark and Trezor Suite on every start.
 - Defaults apply to fresh profiles and stay reversible: Debug settings can switch the message system to remote
-  (saved; data.trezor.io is fetched again), and the `--enable-updater` switch turns the updater on against Trezor's
-  feed `data.trezor.io/suite/releases/desktop/latest`, which is also the electron-builder `publish.url`.
+  (saved; data.trezor.io is fetched again), and the `--enable-updater` switch turns the updater on in a development
+  build too, against the release feed: it would replace the development build with the latest release.
+- Release installers are not notarized (macOS) or Authenticode-signed (Windows): the first start needs Open in the
+  Finder context menu on macOS and "Run anyway" in SmartScreen on Windows. Updates then install without a prompt.
 - Token definitions are still fetched from `data.trezor.io/suite/definitions`.
 - Containerised Linux autostart (`process.env.container`) still runs `flatpak run io.trezor.suite`.
 - Trading is hidden, not removed. Its return links stay upstream's `trezorsuite://{buy,sell,exchange}-redirect` and
@@ -344,7 +385,7 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
   Do not reference `trezor/trezor-suite` issues, pull requests or people in it (GitHub shows such references upstream).
 - Desktop packages are built only when the owner asks: follow upstream's `build-desktop-apps.yml` (`git show develop:.github/workflows/build-desktop-apps.yml`) for one
   platform (on macOS one electron-builder run per arch); output goes to `suite-app/desktop-app/build-electron/`. Never
-  publish, tag, upload or change the version.
+  publish, tag, upload or change the version; releases go only through the release workflow (see Releases).
 - macOS icon: macOS 26 and later take the Dock icon from `suite-app/desktop-app/mac-icon/Assets.car`, compiled from
   `Icon.icon`. Its `Assets/lock.png` layer carries the whole tile, so recolour that layer and the `icon.json` fill
   together, then compile with Xcode 26 or later:
