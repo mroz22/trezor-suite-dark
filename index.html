@@ -43,7 +43,7 @@
                 Trezor's development branch plus a short series of commits.
             </p>
             <div class="cta">
-                <a class="btn btn-primary" href="#build">How to build it</a>
+                <a class="btn btn-primary" href="#download">Download</a>
                 <a
                     class="btn"
                     href="https://github.com/mroz22/trezor-suite-dark/compare/develop...main"
@@ -51,8 +51,9 @@
                 >
             </div>
             <p class="status">
-                There are no downloads yet. If you want to try it, build it from source. Signed
-                releases with automatic updates are planned, but there's no date.
+                Releases for macOS, Windows and Linux, signed with Suite Dark's own keys. They
+                update themselves. You can also
+                <a href="#build">build it yourself</a>.
             </p>
         </header>
 
@@ -158,6 +159,58 @@
                 </p>
             </section>
 
+            <section class="section" id="download" aria-labelledby="download-heading">
+                <h2 id="download-heading">Download</h2>
+                <p class="prose">The current release, built from <code>main</code>:</p>
+                <ul class="list">
+                    <li>
+                        Mac:
+                        <a href="https://dl.suite-dark.fyi/desktop/latest/SuiteDark-mac-arm64.dmg"
+                            >Apple silicon</a
+                        >,
+                        <a href="https://dl.suite-dark.fyi/desktop/latest/SuiteDark-mac-x64.dmg"
+                            >Intel</a
+                        >
+                    </li>
+                    <li>
+                        <a href="https://dl.suite-dark.fyi/desktop/latest/SuiteDark-win-x64.exe"
+                            >Windows</a
+                        >
+                    </li>
+                    <li>
+                        Linux AppImage:
+                        <a
+                            href="https://dl.suite-dark.fyi/desktop/latest/SuiteDark-linux-x86_64.AppImage"
+                            >x86_64</a
+                        >,
+                        <a
+                            href="https://dl.suite-dark.fyi/desktop/latest/SuiteDark-linux-arm64.AppImage"
+                            >arm64</a
+                        >
+                    </li>
+                </ul>
+                <p class="prose">
+                    The installers aren't notarized by Apple or signed for Windows, so the system
+                    warns you the first time. On a Mac, open the app, then go to System Settings,
+                    Privacy &amp; Security, and click Open Anyway. On Windows, click More info, then
+                    Run anyway. Updates after that install without asking.
+                </p>
+                <p class="prose">
+                    To get new work sooner, turn on the Early Access Program in Settings. The app
+                    then updates from <code>staging</code>, the branch I use every day before
+                    changes reach <code>main</code>. Expect more bugs there.
+                </p>
+                <p class="note">
+                    Every installer has a GPG signature next to it: add
+                    <code>.asc</code> to its link. The key is
+                    <a
+                        href="https://github.com/mroz22/trezor-suite-dark/blob/main/suite-app/desktop-app-main/scripts/app-key.asc"
+                        >app-key.asc</a
+                    >, fingerprint <code>77CB 9C24 69EF 4A49 53AF 52F7 411B 5B68 9C74 FBD0</code>.
+                    The app checks this signature itself before it installs an update.
+                </p>
+            </section>
+
             <section class="section" aria-labelledby="before">
                 <h2 id="before">Before you run it</h2>
                 <ul class="list">
@@ -167,10 +220,12 @@
                     </li>
                     <li>
                         I check the changes myself, and every push runs lint, type checks and unit
-                        tests on GitHub. There are no automated app builds yet.
+                        tests on GitHub. Releases are built there too.
                     </li>
                     <li>
-                        There are no official installers. If someone sends you one, don't run it.
+                        The only installers are the ones linked above, from
+                        <code>dl.suite-dark.fyi</code>. If someone sends you one from elsewhere,
+                        don't run it.
                     </li>
                     <li>
                         Your seed stays on the Trezor. Check addresses and amounts on its screen
@@ -208,13 +263,13 @@ yarn build:app:electron --publish never --mac --x64
 # Linux PC
 yarn build:app:electron --publish never --linux --x64</code></pre>
                 <p class="note">
-                    The installer lands in <code>suite-app/desktop-app/build-electron/</code>. Until
-                    there are releases, these are development builds. They're unsigned, say Suite
-                    Dark Dev in the window title, keep their data in a
-                    <code>suitedark-desktop-dev</code> folder, don't update themselves and have
-                    DevTools on. Like Trezor's own development builds, they use Trezor's development
-                    servers for Earn, token lists, Suite Sync and embedded trezor.io pages. Windows
-                    builds will come with releases.
+                    The installer lands in
+                    <code>suite-app/desktop-app/build-electron/</code>. It's a development build,
+                    not a release. It's unsigned, say Suite Dark Dev in the window title, keep their
+                    data in a <code>suitedark-desktop-dev</code> folder, don't update themselves and
+                    have DevTools on. Like Trezor's own development builds, they use Trezor's
+                    development servers for Earn, token lists, Suite Sync and embedded trezor.io
+                    pages.
                 </p>
             </section>
 
