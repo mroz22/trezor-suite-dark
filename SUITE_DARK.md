@@ -226,7 +226,9 @@ https://forge.suite-dark.fyi/ is a backup (a pull mirror of this repository) and
     - Test: a push to a `ci/release-*` branch builds the same without publishing (standing permission for `ci/*`
       branches, see `AGENTS.md`).
 - The feeds are served by Caddy from `/var/lib/dl/desktop` on the edge server; the upload key is jailed there with
-  `rrsync`.
+  `rrsync`. Each release also links its installers and signatures under names without the version
+  (`SuiteDark-mac-arm64.dmg`, `SuiteDark-mac-x64.dmg`, `SuiteDark-win-x64.exe`, `SuiteDark-linux-x86_64.AppImage`,
+  `SuiteDark-linux-arm64.AppImage`, each with `.asc`), which the website's download links use.
 - A release build is a codesign build (`IS_CODESIGN_BUILD=true`): app name `Suite Dark`, app id `io.suitedark.app`,
   profile `suitedark-desktop`, no DevTools, and upstream's production endpoints wherever upstream switches on
   `isCodesignBuild()` (Suite Sync relay, token definitions `stable`, Earn). Every other build is a development build:
