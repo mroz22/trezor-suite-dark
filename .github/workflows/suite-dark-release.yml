@@ -299,8 +299,11 @@ jobs:
       - name: Upload
         # The installers and signatures first, the latest*.yml files last, so the updater never sees a version whose
         # files are not there yet. The upload key is jailed to /var/lib/dl/desktop on the server (rrsync).
+        # With the latest*.yml files come the download links of the website: symlinks without the version, such as
+        # SuiteDark-mac-arm64.dmg, to the installers and their signatures.
         env:
           DL_SSH_KEY: ${{ secrets.SUITE_DARK_DL_SSH_KEY }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           install -m 600 /dev/null "$RUNNER_TEMP/dl_key"
           printf '%s\n' "$DL_SSH_KEY" > "$RUNNER_TEMP/dl_key"
@@ -308,10 +311,20 @@ jobs:
           ssh="ssh -i $RUNNER_TEMP/dl_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
           cd feed
           rsync -rt -e "$ssh" --partial --exclude 'latest*.yml' ./ "dl@dl.suite-dark.fyi:$CHANNEL/"
-          rsync -t -e "$ssh" ./latest*.yml "dl@dl.suite-dark.fyi:$CHANNEL/"
+          for f in *.dmg *.exe *.AppImage; do
+            link="${f/-$VERSION-/-}"
+            ln -s "$f" "$link"
+            ln -s "$f.asc" "$link.asc"
+          done
+          rsync -lt -e "$ssh" ./latest*.yml $(find . -maxdepth 1 -type l) "dl@dl.suite-dark.fyi:$CHANNEL/"
           rm "$RUNNER_TEMP/dl_key"
       - name: Check the published feed
         run: |
           for y in latest.yml latest-mac.yml latest-linux.yml latest-linux-arm64.yml; do
             curl -fsS "https://dl.suite-dark.fyi/desktop/$CHANNEL/$y" | grep -q "^version: ${{ needs.prepare.outputs.version }}$"
+          done
+          for link in SuiteDark-mac-arm64.dmg SuiteDark-mac-x64.dmg SuiteDark-win-x64.exe \
+            SuiteDark-linux-x86_64.AppImage SuiteDark-linux-arm64.AppImage; do
+            curl -fsS "https://dl.suite-dark.fyi/desktop/$CHANNEL/$link.asc" | grep -q 'BEGIN PGP SIGNATURE'
+            curl -fsSI "https://dl.suite-dark.fyi/desktop/$CHANNEL/$link" > /dev/null
           done
