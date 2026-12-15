@@ -239,7 +239,7 @@ https://forge.suite-dark.fyi/ is a backup (a pull mirror of this repository) and
   Trezor's; `getJWSPublicKey` in `@trezor/env-utils` therefore always returns the development key.
 - Only release builds update themselves (`auto-updater.ts`): a development build, the daily `staging` build included,
   would otherwise replace itself with the release. The version of a release is
-  `<suiteVersion>-suitedark.<UTC yyyymmddHHMM>[.eap].g<commit>`, `.eap` in Early Access (`SUITE_DARK_VERSION` in
+  `<suiteVersion>-suitedark.<UTC yyyymmddHHMMSS>[.eap].g<commit>`, `.eap` in Early Access (`SUITE_DARK_VERSION` in
   `electron-builder-config.js`), so each release is newer than the one before in both channels and names its commit;
   `process.env.VERSION` keeps the plain `suiteVersion` for the backend User-Agent. The updater reads `latest*.yml` in
   either feed (publish `channel: 'latest'`); one `latest-mac.yml` lists both macOS architectures.
