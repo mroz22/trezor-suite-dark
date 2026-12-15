@@ -45,6 +45,9 @@ conflict with the upstream instructions and skills below, these win:
     - After a push the owner approved, move his checkout `~/repos/trezor-suite-dark` to the pushed state, only when
       its `git status --short` is empty and its branch has no commit the push did not replace, and only with
       `git merge --ff-only` or `git reset --keep`.
+- Releases (SUITE_DARK.md, Releases): every push to `staging` publishes an Early Access release to the users who
+  opted in, so a push to `staging` reaches users. A stable release is a manual run of the release workflow on `main`:
+  never start one without the owner's go for that release. A push to `ci/release-*` builds without publishing.
 - No `Co-Authored-By` trailers in commits.
 - A branch that does not contain `origin/staging` carries older copies of SUITE_DARK.md and the fork skills; read
   them as they are on `origin/staging` (`git show origin/staging:<path>`).

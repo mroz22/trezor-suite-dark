@@ -86,13 +86,14 @@ review is found only by its new title.
 
 ## Development branches
 
-`main` is production: the owner's friends use it and releases will come from it. New work reaches it only after it
-has been in daily use on `staging`, and only when the owner promotes it.
+`main` is production: the owner's friends use it, and stable releases come from it (Releases). New work reaches it
+only after it has been in daily use on `staging`, and only when the owner promotes it.
 
-- `staging` is the next `main`. The owner builds the desktop app from it and uses that build every day, which is the
-  main test of the work; CI checks every push. Work reaches it through pull requests that the owner merges (next
-  bullet). An agent pushes `staging` itself only in a sync or a promotion, or when the owner asks for that push
-  (suite-dark-branches step 4.4). Between syncs and promotions it only moves forward.
+- `staging` is the next `main`. The owner uses it every day, which is the main test of the work; CI checks every push,
+  and every push publishes it as an Early Access release (Releases), so a push to `staging` reaches users. Work reaches
+  it through pull requests that the owner merges (next bullet). An agent pushes `staging` itself only in a sync or a
+  promotion, or when the owner asks for that push (suite-dark-branches step 4.4). Between syncs and promotions it only
+  moves forward.
 - `feature/<name>` holds every change, small ones included: `staging` plus the change's commits. It lands through a
   pull request against `staging` (owner, 2026-11-25): when the owner asks to put the work into `staging` ("dej to do
   staging"), the agent brings the branch onto the current `staging`, pushes it and opens the pull request; a
@@ -250,6 +251,13 @@ https://forge.suite-dark.fyi/ is a backup (a pull mirror of this repository) and
   an update only when it is signed by the same identity as the installed app, so never replace it without a plan for
   existing installations. `SUITE_DARK_DL_SSH_KEY`: the upload key. Windows builds are unsigned, so the updater does not
   check a publisher name there.
+- In a sync or a promotion: the push of `staging` publishes an Early Access release by itself; watch its run. GitHub's
+  macOS runners are sometimes not available ("The job was not acquired by Runner"): repeat the failed jobs with
+  `gh run rerun <run id> --repo mroz22/trezor-suite-dark --failed`. A sync never makes a stable release: its new
+  upstream base goes through Early Access first. After a promotion, propose the stable release to the owner; it runs
+  only with his go for that release:
+  `gh workflow run suite-dark-release.yml --repo mroz22/trezor-suite-dark --ref main`.
+- A release needs no change of the website: its download links point to the newest release of the stable feed.
 
 ## Known gaps
 
@@ -297,21 +305,21 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
 - Nx affected commands, `yarn format` and `yarn format:verify` compare against `origin/develop`, the mirror, so they
   cover exactly the fork's changes as long as `origin/develop` equals the local `develop`. Affected runs over the
   whole fork are impractical (see Checks); use `--base=<commit before your change>` for one change.
-- CI: on `main` and every branch made from it, `.github/workflows/suite-dark-check.yml` is the only workflow; the
-  upstream ones are deleted. It runs on every push to any branch except `develop` and `gh-pages`, so CI needs no
-  pull request. It fails if another workflow file exists or if one of its
-  pinned action SHAs is no longer pinned anywhere upstream (then take upstream's current pin). Then it runs a
-  hardened `yarn --immutable` install (the lockfile check); ESLint with all rules, Stylelint, type-check and unit
-  tests of the packages with changed files plus `@trezor/suite` and `@suite-app/app`, against the merge base with
-  upstream `develop`; formatting of the fork's files; the message-system config validation, the translation checks
-  and the React Compiler check. A changed shared root file (`yarn.lock`, `.yarnrc.yml`, `nx.json`, root configs,
-  `patches/`, root `package.json` beyond its description) only raises a warning; run affected checks locally then.
-  CI uses no Nx Cloud (`NX_NO_CLOUD`) and no SafeDep telemetry, has a read-only `GITHUB_TOKEN` (`contents: read`)
-  and fetches Git LFS objects only for `@trezor/network-cardano` tests; keep LFS out where possible, its bandwidth is
-  limited. GitHub-hosted runners are free for this public repository; add no self-hosted runner, because a pull
-  request from any fork could run code on it. `develop` keeps upstream's workflows: its pushes start upstream runs
-  whose jobs skip on upstream's repository checks. Never open a pull request against `develop`.
-  Upstream gates CI leaves out still apply to package, dependency and shared-code changes; run them locally:
+- CI: on `main` and every branch made from it, the fork's workflows are `.github/workflows/suite-dark-check.yml` and the
+  release workflow `suite-dark-release.yml` (Releases); the upstream ones are deleted. It runs on every push to any
+  branch except `develop` and `gh-pages`, so CI needs no pull request. It fails if a workflow file other than
+  `suite-dark-*` exists or if one of the fork's pinned action SHAs is no longer pinned anywhere upstream (then take
+  upstream's current pin). Then it runs a hardened `yarn --immutable` install (the lockfile check); ESLint with all
+  rules, Stylelint, type-check and unit tests of the packages with changed files plus `@trezor/suite` and
+  `@suite-app/app`, against the merge base with upstream `develop`; formatting of the fork's files; the message-system
+  config validation, the translation checks and the React Compiler check. A changed shared root file (`yarn.lock`,
+  `.yarnrc.yml`, `nx.json`, root configs, `patches/`, root `package.json` beyond its description) only raises a warning;
+  run affected checks locally then. CI uses no Nx Cloud (`NX_NO_CLOUD`) and no SafeDep telemetry, has a read-only
+  `GITHUB_TOKEN` (`contents: read`) and fetches Git LFS objects only for `@trezor/network-cardano` tests; keep LFS out
+  where possible, its bandwidth is limited. GitHub-hosted runners are free for this public repository; add no
+  self-hosted runner, because a pull request from any fork could run code on it. `develop` keeps upstream's workflows:
+  its pushes start upstream runs whose jobs skip on upstream's repository checks. Never open a pull request against
+  `develop`. Upstream gates CI leaves out still apply to package, dependency and shared-code changes; run them locally:
   `yarn verify-project-references`, `yarn depcheck`, `yarn dedupe --check`, `yarn check-workspace-resolutions`,
   `yarn build:libs:verify`, `scripts/circular-dependencies/check-circular-dependencies.sh`,
   `scripts/ci/list-missing-dependencies.sh`, `yarn test:unit:native` for shared code, and one
@@ -394,14 +402,18 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
   `xcrun actool Icon.icon --compile <out> --app-icon Icon --include-all-app-icons --platform macosx --target-device mac --minimum-deployment-target 26.0 --output-partial-info-plist <out>/partial.plist`.
   Without a local Xcode, a temporary private repo with a `macos-26` GitHub Actions runner works; the current file
   came from Xcode 26.6 there. Older macOS versions use `suite/app-assets/files/images/desktop/512x512.icns`.
-- Website: https://mroz22.github.io/trezor-suite-dark/, served by GitHub Pages (legacy branch build, works with
-  Actions disabled) from the orphan branch `gh-pages`: `index.html`, `style.css`, two icons, `.nojekyll`. Edit it in a
-  worktree (`git worktree add ../suite-dark-pages gh-pages`) after `git fetch origin gh-pages:gh-pages`, commit there
-  and push with the owner's permission. It loads nothing from other hosts; keep it that way (no fonts, scripts or
-  analytics). It describes `main`: its feature, network and commit descriptions must match this file and the fork
-  commits as they are on `main`. A promotion or sync that changes what `main` users see or what the app sends proposes
-  the matching website change to the owner. Its build steps are host-native only: Yarn installs native modules for
-  the build machine.
+- Website: https://mroz22.github.io/trezor-suite-dark/, served by GitHub Pages (legacy branch build, works with Actions
+  disabled) from the orphan branch `gh-pages`: `index.html`, `style.css`, two icons, `.nojekyll`. Edit it in a worktree
+  (`git worktree add ../suite-dark-pages gh-pages`) after `git fetch origin gh-pages:gh-pages`, commit there and push
+  with the owner's permission. The same files are served at https://www.suite-dark.fyi/ from `/var/lib/www` on the edge
+  server, which the apex `suite-dark.fyi` redirects to; copy them there after the push, with the owner's admin key
+  (`~/.ssh/edge_admin` on his Mac):
+  `git archive origin/gh-pages | ssh -i ~/.ssh/edge_admin root@dl.suite-dark.fyi 'cd /var/lib/www && find . -mindepth 1 -delete && tar -x && chown -R dl:dl .'`.
+  Its download links point to the stable feed (Releases). It loads nothing from other hosts; keep it that way (no fonts,
+  scripts or analytics). It describes `main`: its feature, network and commit descriptions must match this file and the
+  fork commits as they are on `main`. A promotion or sync that changes what `main` users see or what the app sends
+  proposes the matching website change to the owner. Its build steps are host-native only: Yarn installs native modules
+  for the build machine.
 - Skills: the fork's workflows are `skills/suite-dark-*/` with their `.claude/skills` symlinks, part of the docs
   commit (change them with a docs `fixup!`) and listed in `AGENTS.md`. A new one also needs a directory symlink for
   Claude Code, which `.gitignore` hides: `ln -s ../../skills/suite-dark-x .claude/skills/`, then

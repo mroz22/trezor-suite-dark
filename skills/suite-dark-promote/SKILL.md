@@ -165,7 +165,8 @@ with `--no-verify` (step 5 checks formatting). Docs files are the docs commit's:
    (`git cherry <S> origin/feature/<name>` prints no `+` line) is not rebased: ask whether to delete it on origin and
    locally. Compare the website (`git show origin/gh-pages:index.html`) with the new `main` and propose any change
    to the owner (SUITE_DARK.md, Website). Delete `promote/*`, return to your branch, note the CI runs on `main` and
-   `staging`.
+   `staging` and the Early Access release the `staging` push started. Then propose the stable release of the new
+   `main` to the owner and start it only with his go (SUITE_DARK.md, Releases).
 
 **Abort** before the push: delete `promote/*` and, once their runs finished, `ci/promote-*`; keep the backups.
 

@@ -151,7 +151,8 @@ Only on the owner's request for a sync in his own message; a `develop` that is b
     branch. Move local `main`, `staging`, the features and the worktrees holding them, the owner's checkout included,
     with suite-dark-branches step 6. Compare the website (`git show origin/gh-pages:index.html`) with the new `main`
     and propose any change to the owner (SUITE_DARK.md, Website). Delete the `sync/*` candidates, watch CI on `main`
-    and `staging` (`gh run list --repo mroz22/trezor-suite-dark --branch <b> --limit 1`), list the older backups that
+    and `staging` (`gh run list --repo mroz22/trezor-suite-dark --branch <b> --limit 1`) and the Early Access release
+    the `staging` push started (SUITE_DARK.md, Releases; no stable release after a sync), list the older backups that
     SUITE_DARK.md (Development branches) does not keep and ask once whether to delete them.
 
 **Abort** before the push: delete `sync/*` and, once their runs finished, `ci/sync-*`; keep the backups. Local
