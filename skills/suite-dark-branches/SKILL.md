@@ -194,7 +194,8 @@ git push origin --delete <ci> [...]                                             
 
 Show the exact command, with full SHAs in leases, before asking.
 
-1. Each push or force-push of `staging` or a feature branch, and deleting one on GitHub, needs the owner's go. His
+1. Each push or force-push of `staging` or a feature branch, and deleting one on GitHub, needs the owner's go; a
+   push to `staging` also publishes an Early Access release (SUITE_DARK.md, Releases). His
    message asking for that push ("pushni to i na origin") is the go only for a push that just fast-forwards or
    creates the branch; a force-push needs a go after its exact command was shown. "Dej to do staging" (or another
    request to put the work into `staging`) is the go for step 4.2: pushing the feature branch when that push creates
