@@ -63,11 +63,12 @@ jobs:
       - name: Version
         id: version
         # Every release is newer than the one before for the updater, in both channels: the timestamp decides, so
-        # an Early Access user who opts out gets the next stable release. The commit (g<sha>, alphanumeric for
-        # semver) only names the build. process.env.VERSION keeps suiteVersion.
+        # an Early Access user who opts out gets the next stable release. Seconds, because a stable and an Early
+        # Access release started in the same minute would otherwise compare by their suffixes. The commit (g<sha>,
+        # alphanumeric for semver) only names the build. process.env.VERSION keeps suiteVersion.
         run: |
           suite_version=$(node -p 'require("./packages/suite/package.json").suiteVersion')
-          version="${suite_version}-suitedark.$(date -u +%Y%m%d%H%M)"
+          version="${suite_version}-suitedark.$(date -u +%Y%m%d%H%M%S)"
           if [ "$CHANNEL" = beta ]; then version="$version.eap"; fi
           version="$version.g${GITHUB_SHA::8}"
           echo "version=$version" >> "$GITHUB_OUTPUT"
