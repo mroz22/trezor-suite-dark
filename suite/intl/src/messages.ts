@@ -14683,4 +14683,13 @@ export const messages = defineMessages({
         id: 'KILLSWITCH_SCREEN_DEFAULT_CONTENT',
         defaultMessage: 'Update to continue using Trezor Suite. Your funds are secure.',
     },
+    TR_EXPERIMENTAL_RECIPIENT_PRIVACY_CHECK: {
+        id: 'TR_EXPERIMENTAL_RECIPIENT_PRIVACY_CHECK',
+        defaultMessage: 'Recipient privacy check',
+    },
+    TR_EXPERIMENTAL_RECIPIENT_PRIVACY_CHECK_DESCRIPTION: {
+        id: 'TR_EXPERIMENTAL_RECIPIENT_PRIVACY_CHECK_DESCRIPTION',
+        defaultMessage:
+            'Analyze recipient UTXO addresses in the Send form over a dedicated per-account backend connection before sending (full heuristics on Privacy accounts, address reuse check on other UTXO accounts). Discloses the queried recipient address to the backend.',
+    },
 } as const);
