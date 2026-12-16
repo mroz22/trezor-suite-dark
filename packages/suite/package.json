@@ -164,6 +164,7 @@
         "@suite/ui-animations": "workspace:*",
         "@suite/wallet": "workspace:*",
         "@tanstack/react-query": "5.105.0",
+        "@trezor/address-privacy": "workspace:*",
         "@trezor/analytics-uploader": "workspace:*",
         "@trezor/asset-utils": "workspace:*",
         "@trezor/blockchain-core": "workspace:*",

@@ -106,4 +106,8 @@ export const EXPERIMENTAL_FEATURES: Record<ExperimentalFeature, ExperimentalFeat
             }
         },
     },
+    'recipient-privacy-check': {
+        title: { id: 'TR_EXPERIMENTAL_RECIPIENT_PRIVACY_CHECK' },
+        description: { id: 'TR_EXPERIMENTAL_RECIPIENT_PRIVACY_CHECK_DESCRIPTION' },
+    },
 };

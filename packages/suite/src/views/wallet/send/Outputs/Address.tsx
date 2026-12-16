@@ -66,6 +66,9 @@ import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 import { captureSentryMessage } from '#src/utils/suite/sentry';
 
 import { DevAddressBook } from './DevAddressBook';
+import { RecipientPrivacyNote } from './RecipientPrivacy/RecipientPrivacyNote';
+import { resolveAccountPrivacyAnalyzer } from './RecipientPrivacy/resolveAccountPrivacyAnalyzer';
+import { useRecipientPrivacyAnalysis } from './RecipientPrivacy/useRecipientPrivacyAnalysis';
 
 const autocorrectTranslationKeys: Record<AddressCorrectionType, TranslationKey> = {
     lowercase: 'TR_CONVERTED_TO_LOWERCASE',
@@ -171,6 +174,14 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
     const recipientHistoryNoteVariant = useRecipientHistoryNote({
         accountKey: account.key,
         recipientAddress,
+    });
+    const recipientPrivacyState = useRecipientPrivacyAnalysis({
+        accountKey: account.key,
+        recipientAddress,
+        symbol,
+        analyzer: resolveAccountPrivacyAnalyzer(account),
+        isOnline,
+        hasAddressError: !!addressError,
     });
 
     const [isExternalAddressCheckWarningDismissed, setIsExternalAddressCheckWarningDismissed] =
@@ -645,8 +656,11 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
     const addressHint = getAddressHint();
     const shouldShowRecipientHistoryNote =
         !!recipientHistoryNoteVariant && !addressError && !isAddressWithLabel;
+    const shouldShowRecipientPrivacyNote = recipientPrivacyState.status !== 'idle';
     // Rows of their own, so the note never replaces what a name resolved to.
-    const bottomText = (addressHint || shouldShowRecipientHistoryNote) && (
+    const bottomText = (addressHint ||
+        shouldShowRecipientHistoryNote ||
+        shouldShowRecipientPrivacyNote) && (
         <Column gap={4}>
             {addressHint && (
                 <BottomText
@@ -659,6 +673,9 @@ export const Address = ({ output, outputId, outputsCount }: AddressProps) => {
             )}
             {shouldShowRecipientHistoryNote && (
                 <RecipientHistoryNote variant={recipientHistoryNoteVariant} />
+            )}
+            {shouldShowRecipientPrivacyNote && (
+                <RecipientPrivacyNote state={recipientPrivacyState} />
             )}
         </Column>
     );
