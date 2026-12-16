@@ -185,6 +185,14 @@ Ask the owner before reversing any of these.
   while Suite runs (only the check when the client starts, the rest goes to the log) and no custom coordinator address
   for now. Which coordinators the list names is the owner's decision; OpenCoordinator was added on 2026-11-22. Suite
   Dark contacts it only once the user chooses it.
+- Recipient privacy check (2026-12-16, `Upstream: feature`): a global experimental feature (`recipient-privacy-check`
+  in Settings, Experimental features) enables recipient address privacy analysis in the Send form across UTXO accounts
+  via `@trezor/address-privacy` (`createAddressPrivacyAnalyzer`: full heuristics adapted from `am-i.exposed` plus a
+  local OFAC list on Privacy accounts, address reuse check on other UTXO accounts), queried over a dedicated
+  per-account backend connection (isolated Tor circuit when Tor is enabled) with green/orange/red feedback and a detail
+  modal. The analyzer for an account is resolved by `resolveAccountPrivacyAnalyzer` in the Send form; the analysis hook
+  itself only receives the analyzer. UI strings are hardcoded English in the components for now (experimental feature,
+  still changing), except the experimental toggle label/description in the translation catalog.
 - Password manager: upstream's Dropbox-based experimental feature, only renamed. Upstream does not save the
   experimental toggle (`packages/suite/src/actions/suite/storageActions.ts`), so it is off after every restart.
 - Minimal diff: prefer a default, flag or render site over editing many upstream lines; put fork-only values in
@@ -287,6 +295,7 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
   or a round id that does not match its parameters are not logged.
 - OpenCoordinator was only checked through its status on 2026-11-22 and has not mixed with Suite Dark, and changing
   the coordinator in the Coinjoin setup (`CoinjoinService.replaceClient`) has not run in the desktop app yet.
+- The experimental recipient address privacy check has run only in unit tests and has not yet run in the desktop app.
 
 ## Working here
 
