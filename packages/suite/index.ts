@@ -238,6 +238,7 @@ export { DeviceLabel } from './src/views/settings/SettingsDevice/DeviceLabel';
 export { DeviceTutorial } from './src/views/settings/SettingsDevice/DeviceTutorial';
 export { DisplayRotation } from './src/views/settings/SettingsDevice/DisplayRotation';
 export { FirmwareAuthenticityChecks } from './src/views/settings/SettingsDevice/FirmwareAuthenticityChecks';
+export { FirmwareDark } from './src/views/settings/SettingsDevice/FirmwareDark';
 export { FirmwareTypeChange } from './src/views/settings/SettingsDevice/FirmwareTypeChange';
 export { FirmwareVersion } from './src/views/settings/SettingsDevice/FirmwareVersion';
 export { ForgetDevice } from './src/views/settings/SettingsDevice/ForgetDevice/ForgetDevice';
