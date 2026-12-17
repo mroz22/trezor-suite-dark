@@ -43,6 +43,7 @@ import {
     DeviceTutorial,
     DisplayRotation,
     FirmwareAuthenticityChecks,
+    FirmwareDark,
     FirmwareTypeChange,
     FirmwareVersion,
     ForgetDevice,
@@ -280,6 +281,7 @@ export const SettingsDevicePage = () => {
             >
                 <WipeDevice isDeviceLocked={isDeviceLocked} />
                 {isNormalMode && <WipeCode isDeviceLocked={isDeviceLocked} />}
+                <FirmwareDark />
                 <CustomFirmware />
             </SettingsSection>
         </SettingsLayout>

@@ -102,6 +102,14 @@ export const createDesktopApiBridge = <R extends StrictIpcRenderer<any, IpcRende
 
         return Promise.resolve({ success: false, error: 'invalid params' });
     },
+    // Firmware Dark
+    downloadFirmwareDark: options => {
+        if (validation.isObject({ url: 'string', sha256: 'string' }, options)) {
+            return ipcRenderer.invoke('firmware-dark/download', options);
+        }
+
+        return Promise.resolve({ success: false, error: 'invalid params' });
+    },
     // HttpReceiver
     getHttpReceiverAddress: route => {
         if (validation.isPrimitive('string', route)) {

@@ -11,3 +11,4 @@ export * from './triggerWebDownloadFile';
 export * from './translations';
 export * from './userAgent';
 export * from './listFilterUtils';
+export * from './firmwareDark';

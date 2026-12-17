@@ -25,6 +25,7 @@ import {
     selectIsDiscoveryEntropyCheckFailed,
     selectIsEntropyCheckFailed,
 } from '@suite-common/persistent-device-data';
+import { getIsFirmwareDarkDevice } from '@suite-common/suite-utils';
 
 import { SHOULD_ROUTER_APP_SKIP_AUTHENTICITY_CHECKS } from './config';
 import type { AuthenticityChecksRootState } from './types';
@@ -34,6 +35,8 @@ export const selectFirmwareRevisionCheckErrorIfEnabled = (state: AuthenticityChe
     const { revisionCheckError } = getFirmwareAuthenticityCheckErrors(device);
     if (revisionCheckError === null) return null;
     if (getIsSkippedRevisionCheckError(revisionCheckError)) return null;
+    // Suite Dark: Firmware Dark has no official release, so its revision check cannot pass.
+    if (getIsFirmwareDarkDevice(device)) return null;
 
     const isFirmwareRevisionCheckDisabled = !selectIsFirmwareRevisionCheckEnabled(state);
     if (isFirmwareRevisionCheckDisabled) return null;
@@ -53,6 +56,8 @@ export const selectFirmwareHashCheckErrorIfEnabled = (state: AuthenticityChecksR
     const { hashCheckError } = getFirmwareAuthenticityCheckErrors(device);
     if (hashCheckError === null) return null;
     if (getIsSkippedHashCheckError(hashCheckError)) return null;
+    // Suite Dark: Firmware Dark has no official release, so its hash check cannot pass.
+    if (getIsFirmwareDarkDevice(device)) return null;
 
     const isFirmwareHashCheckDisabled = !selectIsFirmwareHashCheckEnabled(state);
     if (isFirmwareHashCheckDisabled) return null;
