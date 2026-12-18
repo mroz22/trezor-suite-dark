@@ -193,6 +193,28 @@ Ask the owner before reversing any of these.
   modal. The analyzer for an account is resolved by `resolveAccountPrivacyAnalyzer` in the Send form; the analysis hook
   itself only receives the analyzer. UI strings are hardcoded English in the components for now (experimental feature,
   still changing), except the experimental toggle label/description in the translation catalog.
+- Firmware Dark (owner, 2026-12-16): the fork's own unofficial firmware, built in
+  [mroz22/trezor-firmware](https://github.com/mroz22/trezor-firmware), a fork of `trezor/trezor-firmware` that the
+  owner kept (2026-12-17) for its coinjoin payment branch `feat/coinjoin-payment`
+  ([draft pull request 1](https://github.com/mroz22/trezor-firmware/pull/1)). Its rules and memory are
+  `FIRMWARE_DARK.md` and `AGENTS.md` on its `main`. Content: upstream `main` plus the current commits of upstream
+  firmware pull requests 8582 (experimental Cardano pay-to-contact) and 8581 (experimental pay-to-contact on bitcoin
+  testnets), which stacks on it (2026-12-18), otherwise as simple as possible; coinjoin payments wait.
+  Models: every Core model except Model One; the pilot builds only Trezor Safe 7 (T3W1), in two variants: `retail`
+  (the public "UNSAFE, DO NOT USE!" vendor header, for a bootloader unlocked with `trezorctl device unlock-bootloader`,
+  with the released `secmon.bin`; such a Safe 7 restarts every hour) and `devkit` (the development vendor header, for
+  a development bootloader such as the owner's not-for-sale Safe 7; chosen by Devkit in Debug settings). Releases are
+  GitHub Releases of that repository, built by its CI. The owner accepted the security model: the unsafe vendor header
+  is public, so anyone can sign firmware that a Firmware Dark device installs as an update and keeps the seed; the
+  install warning asks the user to compare the fingerprint in the info menu of the device's installation screen and
+  recommends a passphrase.
+  `FIRMWARE_DARK_RELEASES` (`suite-common/suite-utils/src/firmwareDark.ts`) lists every published build, oldest
+  first; never remove one. Settings, Device, Danger area, Install Firmware Dark shows the warning, downloads the
+  newest build for the model and variant in the main process (through Tor when Tor is on) and installs it only if its
+  SHA-256 matches; the seed step says the device will be erased when the vendor changes. A device reporting a listed
+  build's version, revision and vendor is Firmware Dark: Suite Dark hides its firmware revision and hash warnings and,
+  with an unlocked bootloader, skips its device authenticity check. Each firmware release therefore needs a Suite
+  Dark change adding it.
 - Password manager: upstream's Dropbox-based experimental feature, only renamed. Upstream does not save the
   experimental toggle (`packages/suite/src/actions/suite/storageActions.ts`), so it is off after every restart.
 - Minimal diff: prefer a default, flag or render site over editing many upstream lines; put fork-only values in
@@ -209,7 +231,7 @@ Do not start these without the owner. "Content first, then the update and releas
   signing on Windows, a pre-release channel, the release version with its suffix in Settings, and removing old
   installers from the feed.
 - Features of the old fork, each a separate decision: password manager on Suite Sync (with a Dropbox import and a
-  relay choice), verified contacts, installing Firmware Dark from Settings, the password-autofill browser extension.
+  relay choice), verified contacts, the password-autofill browser extension.
   Dropped: WARD, NIP-17 chat, linky, satellites, connection requests, AuthLabel, appSecrets.
 - Further coinjoin defences (2026-11-20): a spot check of other participants' inputs against Blockbook (new metadata
   for SatoshiLabs, little gain), polling the coordinator status under its own Tor identity with `RoundCheckpoints`,
@@ -296,6 +318,17 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
 - OpenCoordinator was only checked through its status on 2026-11-22 and has not mixed with Suite Dark, and changing
   the coordinator in the Coinjoin setup (`CoinjoinService.replaceClient`) has not run in the desktop app yet.
 - The experimental recipient address privacy check has run only in unit tests and has not yet run in the desktop app.
+- Firmware Dark: installing it from Suite Dark has run only in unit tests, not on a device, also with the first listed
+  builds (2.13.3 for Safe 7, 2026-12-18); which variant the not-for-sale Safe 7 accepts is not known. The variant
+  follows the Debug setting Devkit, not the device's bootloader, so the wrong one fails only on the device, after its
+  restart into the bootloader. Suite Dark still treats a Firmware Dark device as outdated or current by comparing its
+  version with official releases: it may offer the official firmware as an update, a required official release blocks
+  the wallet, and installing official firmware erases the seed while Suite's seed step does not say so (only the device
+  does). Upstream's Custom firmware does not say either that firmware of another vendor erases the device. Connect still
+  asks `data.trezor.io` about the Firmware Dark version during the revision check, which reveals a version Trezor never
+  released; Suite Dark only hides the result. A Safe 3, 5 or 7 back on official firmware keeps its unlocked bootloader
+  and fails the device authenticity check for good, so Suite blocks the wallet until the user turns that check off in
+  Settings. A device is recognised as Firmware Dark only by what it reports about itself.
 
 ## Working here
 
