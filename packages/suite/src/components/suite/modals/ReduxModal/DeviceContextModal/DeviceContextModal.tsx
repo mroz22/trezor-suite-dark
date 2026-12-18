@@ -75,6 +75,15 @@ export const DeviceContextModal = ({
         case 'ButtonRequest_FeeOverThreshold':
         case 'ButtonRequest_SignTx': {
             if (data?.type === 'message') return <SignMessageModal device={device} {...data} />;
+            // Suite Dark: the payment screens of a coinjoin authorization, no transaction yet.
+            if (data?.type === 'coinjoin-payment') {
+                return (
+                    <ConfirmActionModal
+                        device={device}
+                        titleText="Confirm the payment on your Trezor"
+                    />
+                );
+            }
 
             return <TransactionReviewModal type="sign-transaction" />;
         }
