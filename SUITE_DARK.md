@@ -427,10 +427,12 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
   case of `DashboardPromoBanner.test.tsx`, which can time out when the machine is busy.
 - Upstream e2e tests are not adjusted to the fork and are not run (for example the Guide feedback, bug-report form
   and analytics event tests).
-- Translations: a new string goes to `suite/intl/src/messages.ts` only; its `defaultMessage` is shown. The app reads
-  English from the bundled `suite/intl/translations/en-US.json`, which overrides `defaultMessage`, so changing an
-  existing English string means editing both files. A removed string leaves `messages.ts` only. Leave all other locale
-  files alone; translation syncs would conflict. CI gates: `translations:list-unused`, `translations:list-duplicates`.
+- Translations: only an upstream-bound commit adds strings. A flavour change adds no translation keys and writes its
+  texts as English inline in its components, as nobody would ever translate them (owner, 2026-12-18). A new string goes
+  to `suite/intl/src/messages.ts` only; its `defaultMessage` is shown. The app reads English from the bundled
+  `suite/intl/translations/en-US.json`, which overrides `defaultMessage`, so changing an existing English string means
+  editing both files. A removed string leaves `messages.ts` only. Leave all other locale files alone; translation syncs
+  would conflict. CI gates: `translations:list-unused`, `translations:list-duplicates`.
 - Pull requests: work reaches `staging` through a pull request from its feature branch (see Development branches),
   opened when the owner asks to put the work into `staging`, against `staging` of `mroz22/trezor-suite-dark`, its
   description opening with the agent prefix `AGENTS.md` requires. Only the owner merges it, with "Rebase and merge".
