@@ -6,7 +6,7 @@ import {
     type RevisionCheckErrorWithNotification,
     getIsRevisionCheckErrorWithNotification,
 } from '@suite-common/firmware-authenticity';
-import { isDeviceAcquired } from '@suite-common/suite-utils';
+import { getIsFirmwareDarkDevice, isDeviceAcquired } from '@suite-common/suite-utils';
 import { notificationsActions } from '@suite-common/toast-notifications';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
@@ -24,7 +24,11 @@ export const useDeviceCompromisedNotification = () => {
     const { device } = useDevice();
     const { dispatch } = useServices(injectDispatch);
 
-    const revCheck = isDeviceAcquired(device) ? device.authenticityChecks?.firmwareRevision : null;
+    // Suite Dark: Firmware Dark has no official release, so its revision check cannot pass.
+    const revCheck =
+        isDeviceAcquired(device) && !getIsFirmwareDarkDevice(device)
+            ? device.authenticityChecks?.firmwareRevision
+            : null;
     const isError = revCheck && !revCheck.success;
     const errorType = isError ? revCheck.error : null;
 

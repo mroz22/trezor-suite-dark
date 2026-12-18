@@ -282,17 +282,28 @@ const getInstallationParams = (device: Device, params: Params) => {
 
     // we can detect support properly only if device was not connected in bootloader mode
     if (!device.features.bootloader_mode) {
-        const version = params.binary
-            ? parseFirmwareHeaders(Buffer.from(params.binary)).version
+        const binaryHeaders = params.binary
+            ? parseFirmwareHeaders(Buffer.from(params.binary))
             : undefined;
+        const version = binaryHeaders?.version;
         const isUpdatingToNewerVersion = !version
             ? device.firmwareReleaseConfigInfo?.isNewer
             : isNewer(version, getFirmwareOrBootloaderVersionArray(device.features));
         const isUpdatingToEqualFirmwareType =
             (device.firmwareType === FirmwareType.BitcoinOnly) === btcOnly;
+        // The firmware accepts INSTALL_UPGRADE only for an image of its own vendor ("Different firmware vendor.")
+        // and the bootloader installs it without confirmation only for a full-trust vendor ("Not a full-trust image").
+        // A custom binary that breaks either rule must take the reboot_and_wait flow.
+        const isBinaryUpgradable =
+            !binaryHeaders?.vendor ||
+            (binaryHeaders.vendor === device.features.fw_vendor &&
+                !!binaryHeaders.isVendorFullTrust);
 
         const upgrade =
-            device.atLeast('2.6.3') && isUpdatingToNewerVersion && isUpdatingToEqualFirmwareType;
+            device.atLeast('2.6.3') &&
+            isUpdatingToNewerVersion &&
+            isUpdatingToEqualFirmwareType &&
+            isBinaryUpgradable;
         const manual = !device.atLeast(['1.10.0', '2.6.0']) && !upgrade;
 
         const getUpdateFlowType = (): FirmwareUpdateFlowType => {

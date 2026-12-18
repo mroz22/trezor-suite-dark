@@ -129,6 +129,10 @@ export interface InvokeChannels {
     'metadata/write': (options: { file: string; content: string }) => InvokeResult;
     'metadata/get-files': () => InvokeResult<string[]>;
     'metadata/rename-file': (options: { file: string; to: string }) => InvokeResult;
+    'firmware-dark/download': (options: {
+        url: string;
+        sha256: string;
+    }) => InvokeResult<Uint8Array>;
     'server/request-address': (route: string) => string | undefined;
     'tor/toggle': (shouldEnableTor: boolean) => InvokeResult;
     'tor/change-settings': (payload: TorSettings) => InvokeResult;
@@ -237,6 +241,8 @@ export type DesktopApi = {
     metadataRead: DesktopApiInvoke<'metadata/read'>;
     metadataGetFiles: DesktopApiInvoke<'metadata/get-files'>;
     metadataRenameFile: DesktopApiInvoke<'metadata/rename-file'>;
+    // Firmware Dark
+    downloadFirmwareDark: DesktopApiInvoke<'firmware-dark/download'>;
 
     // HttpReceiver
     getHttpReceiverAddress: DesktopApiInvoke<'server/request-address'>;

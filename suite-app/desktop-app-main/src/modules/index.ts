@@ -19,6 +19,7 @@ import * as eventLoggingContents from './event-logging/contents';
 import * as eventLoggingProcess from './event-logging/process';
 import * as externalLinks from './external-links';
 import * as firmware from './firmware';
+import * as firmwareDark from './firmware-dark';
 import * as httpReceiverModule from './http-receiver';
 import * as appsEmbedding from './in-app-browser';
 import * as mcpServer from './mcp-server';
@@ -81,6 +82,7 @@ const MODULES: Module[] = [
     safeStorage,
     bluetooth,
     firmware,
+    firmwareDark,
     powerMonitor,
     mcpServer,
     responseHeaders,
