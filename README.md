@@ -3,7 +3,8 @@
 Suite Dark is a desktop-only, privacy-first fork of [Trezor Suite](https://github.com/trezor/trezor-suite). It
 sends no telemetry and no feedback, uses only the message-system configuration bundled at build time, shows no promotional
 banners and no trading, starts with Tor and discreet mode on and mixes coins through a public coinjoin coordinator,
-checking that the coordinator does not cheat. It is not a SatoshiLabs product; Trezor Support does not cover it.
+checking that the coordinator does not cheat. It can install Firmware Dark, its own unofficial Trezor firmware. It is
+not a SatoshiLabs product; Trezor Support does not cover it.
 
 Downloads: https://www.suite-dark.fyi/ (stable releases from `main`; Early Access from `staging` in Settings).
 
