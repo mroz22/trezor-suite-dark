@@ -702,7 +702,10 @@ describe(`CoinjoinClient`, () => {
             const cli = new CoinjoinClient(server?.requestOptions);
             const stopped = createDeferred<SessionPhaseEvent>();
             cli.on('session-phase', event => {
-                if (event.phase === SessionPhase.CoordinatorMisbehavior) stopped.resolve(event);
+                if (event.phase !== SessionPhase.CoordinatorMisbehavior) return;
+                // The desktop app releases its power save blocker on the event.
+                expect(cli.getAccounts()).toEqual([]);
+                stopped.resolve(event);
             });
 
             await cli.enable();

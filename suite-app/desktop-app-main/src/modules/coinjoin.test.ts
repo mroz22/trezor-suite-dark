@@ -1,4 +1,4 @@
-import { CoinjoinClient } from '@trezor/coinjoin';
+import { CoinjoinClient, SessionPhase } from '@trezor/coinjoin';
 import { type IpcProxyHandlerOptions, createIpcProxyHandler } from '@trezor/ipc-proxy';
 
 import { init } from './coinjoin';
@@ -131,6 +131,32 @@ describe('coinjoin module power save blocking', () => {
         expect(isBlockingPowerSave()).toBe(true);
 
         await testClient.onRequest('disable', []);
+        expect(isBlockingPowerSave()).toBe(false);
+    });
+
+    it('stops when clients unregister their accounts because the coordinator misbehaved', async () => {
+        const registerAccount = jest.spyOn(CoinjoinClient.prototype, 'registerAccount');
+        const { createClient, isBlockingPowerSave } = setup();
+        const btcProxy = await createClient('btc');
+        const testProxy = await createClient('test');
+        await btcProxy.onRequest('registerAccount', [createAccount('btc-account')]);
+        await testProxy.onRequest('registerAccount', [createAccount('test-account')]);
+        const [btcClient, testClient] = registerAccount.mock.contexts;
+        registerAccount.mockRestore();
+
+        // As CoinjoinClient does it, without a call from Suite.
+        const stopOnMisbehavior = (client: CoinjoinClient | undefined, accountKey: string) => {
+            client?.unregisterAccount(accountKey);
+            client?.emit('session-phase', {
+                phase: SessionPhase.CoordinatorMisbehavior,
+                accountKeys: [accountKey],
+            });
+        };
+
+        stopOnMisbehavior(btcClient, 'btc-account');
+        expect(isBlockingPowerSave()).toBe(true);
+
+        stopOnMisbehavior(testClient, 'test-account');
         expect(isBlockingPowerSave()).toBe(false);
     });
 
