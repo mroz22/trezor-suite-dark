@@ -282,9 +282,11 @@ What is checked, and what to do when it alerts:
   exists with its `.asc` and the size the feed gives. Look at the channel's last release run: if its publish job stopped
   halfway, repeat the failed jobs; otherwise a new release repairs the feed (Releases, a stable one only with the
   owner's go).
-- TLS certificates: those of the website, the bare domain and the download host are valid for more than 21 days. Caddy
-  renews them by itself when a third of the lifetime is left, so an alert means that renewals fail: read Caddy's log on
-  the server, and check that the DNS records point to it and that ports 80 and 443 are open.
+- TLS certificates: those of the website, the bare domain and the download host are valid for at least 10 more days.
+  Caddy renews them with about a third of the lifetime left: 30 days for today's 90-day certificates, 21 and 15 days for
+  the 64-day and 45-day ones Let's Encrypt issues from 2027-02-10 and 2028-02-16. An alert therefore means that renewals
+  have failed for days: read Caddy's log on the server, and check that the DNS records point to it and that ports 80 and
+  443 are open.
 - Domain registration: `suite-dark.fyi` is registered for more than 45 days, by the registry's public RDAP server. Renew
   it at the registrar.
 
@@ -294,8 +296,6 @@ Limits:
   on the run and changes no issue.
 - A failed run means that the monitoring itself is broken, for example because a sync moved a URL that `check.mjs` reads
   from the source (`auto-updater.ts`, `EarlyAccessDisable.tsx`).
-- Let's Encrypt issues 64-day certificates from 2027-02-10 and 45-day ones from 2028-02-16. Caddy then renews about 21
-  and 15 days before the end, so lower `MIN_CERTIFICATE_DAYS` in `check.mjs` by March 2027, or renewals raise alerts.
 - GitHub runs schedules only from the default branch, `main`, and disables them in a public repository after 60 days
   without activity. Turn it on again under Actions, `[Suite Dark] Monitoring`.
 
