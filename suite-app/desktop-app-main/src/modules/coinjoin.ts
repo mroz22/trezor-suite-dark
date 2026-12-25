@@ -77,6 +77,14 @@ export const init: ModuleInit = ({
         releasePowerSaveBlocker = undefined;
     };
 
+    const updatePowerSaveBlocking = () => {
+        if (clients.some(cli => cli.getAccounts().length > 0)) {
+            startBlockingPowerSave();
+        } else {
+            stopBlockingPowerSave();
+        }
+    };
+
     logger.debug(SERVICE_NAME, `Starting service`);
 
     const backendProxyOptions: IpcProxyHandlerOptions<CoinjoinBackend> = {
@@ -186,21 +194,15 @@ export const init: ModuleInit = ({
                             logger.debug(SERVICE_NAME, `${CLIENT_CHANNEL} binary stop`);
                             synchronize(killCoinjoinProcess);
                         }
-                        if (!clients.some(cli => cli.getAccounts().length > 0)) {
-                            stopBlockingPowerSave();
-                        }
-                    }
-                    if (method === 'registerAccount') {
-                        startBlockingPowerSave();
-                    }
-                    if (method === 'unregisterAccount') {
-                        if (!clients.some(cli => cli.getAccounts().length > 0)) {
-                            stopBlockingPowerSave();
-                        }
                     }
 
-                    // needs type casting
-                    return (client[method] as any)(...params); // bind method to instance context
+                    try {
+                        // needs type casting
+                        return await (client[method] as any)(...params); // bind method to instance context
+                    } finally {
+                        // Only after the call, the client changes its accounts in it.
+                        updatePowerSaveBlocking();
+                    }
                 },
                 onAddListener: (eventName, listener) => {
                     logger.debug(SERVICE_NAME, `${CLIENT_CHANNEL} add listener ${eventName}`);
