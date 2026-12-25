@@ -267,6 +267,38 @@ https://forge.suite-dark.fyi/ is a backup (a pull mirror of this repository) and
   `gh workflow run suite-dark-release.yml --repo mroz22/trezor-suite-dark --ref main`.
 - A release needs no change of the website: its download links point to the newest release of the stable feed.
 
+## Monitoring
+
+`.github/workflows/suite-dark-monitor.yml` checks the server from GitHub every six hours, and by hand with Run workflow.
+A check fails only after three attempts a minute apart. Each failing check has one issue, `Monitoring: <check>`,
+assigned to the owner: its text follows the latest run, and it closes itself on recovery, so do not close it by hand.
+`node .github/suite-dark-monitor/check.mjs` runs the same checks locally, without an install.
+
+What is checked, and what to do when it alerts:
+
+- Website: https://www.suite-dark.fyi/ loads over HTTPS and the installers it links to exist. If nothing answers, check
+  the edge server and Caddy on it; if the page is wrong, copy it there again (Working here, Website).
+- Stable update feed, Early Access update feed: the four `latest*.yml` files load and parse, and every installer in them
+  exists with its `.asc` and the size the feed gives. Look at the channel's last release run: if its publish job stopped
+  halfway, repeat the failed jobs; otherwise a new release repairs the feed (Releases, a stable one only with the
+  owner's go).
+- TLS certificates: those of the website, the bare domain and the download host are valid for more than 21 days. Caddy
+  renews them by itself when a third of the lifetime is left, so an alert means that renewals fail: read Caddy's log on
+  the server, and check that the DNS records point to it and that ports 80 and 443 are open.
+- Domain registration: `suite-dark.fyi` is registered for more than 45 days, by the registry's public RDAP server. Renew
+  it at the registrar.
+
+Limits:
+
+- A check without a result (RDAP refuses the lookup, or a host does not answer the certificate check) is only a warning
+  on the run and changes no issue.
+- A failed run means that the monitoring itself is broken, for example because a sync moved a URL that `check.mjs` reads
+  from the source (`auto-updater.ts`, `EarlyAccessDisable.tsx`).
+- Let's Encrypt issues 64-day certificates from 2027-02-10 and 45-day ones from 2028-02-16. Caddy then renews about 21
+  and 15 days before the end, so lower `MIN_CERTIFICATE_DAYS` in `check.mjs` by March 2027, or renewals raise alerts.
+- GitHub runs schedules only from the default branch, `main`, and disables them in a public repository after 60 days
+  without activity. Turn it on again under Actions, `[Suite Dark] Monitoring`.
+
 ## Known gaps
 
 Not handled yet; fixing any of them is a fork change for the owner to approve.
@@ -314,9 +346,10 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
 - Nx affected commands, `yarn format` and `yarn format:verify` compare against `origin/develop`, the mirror, so they
   cover exactly the fork's changes as long as `origin/develop` equals the local `develop`. Affected runs over the
   whole fork are impractical (see Checks); use `--base=<commit before your change>` for one change.
-- CI: on `main` and every branch made from it, the fork's workflows are `.github/workflows/suite-dark-check.yml` and the
-  release workflow `suite-dark-release.yml` (Releases); the upstream ones are deleted. It runs on every push to any
-  branch except `develop` and `gh-pages`, so CI needs no pull request. It fails if a workflow file other than
+- CI: on `main` and every branch made from it, the fork's workflows are `.github/workflows/suite-dark-check.yml`,
+  `suite-dark-monitor.yml` (Monitoring) and the
+  release workflow `suite-dark-release.yml` (Releases); the upstream ones are deleted. The first runs on every push to
+  any branch except `develop` and `gh-pages`, so CI needs no pull request. It fails if a workflow file other than
   `suite-dark-*` exists or if one of the fork's pinned action SHAs is no longer pinned anywhere upstream (then take
   upstream's current pin). Then it runs a hardened `yarn --immutable` install (the lockfile check); ESLint with all
   rules, Stylelint, type-check and unit tests of the packages with changed files plus `@trezor/suite` and
