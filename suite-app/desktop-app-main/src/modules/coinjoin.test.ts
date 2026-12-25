@@ -58,8 +58,11 @@ const setup = () => {
     let nextBlockerId = 0;
     const logger = new Logger('mute');
 
-    const coinjoinModule = init({
+    const dependencies: Dependencies = {
         mainWindowProxy: new MainWindowProxy(),
+        store: {} as Dependencies['store'],
+        interceptor: {} as Dependencies['interceptor'],
+        cspNonce: '',
         mainThreadEmitter,
         logger,
         powerSaveBlocker: createPowerSaveBlocker({
@@ -74,7 +77,8 @@ const setup = () => {
                 stop: id => activeBlockerIds.delete(id),
             },
         }),
-    } as Dependencies);
+    };
+    const coinjoinModule = init(dependencies);
     if (!coinjoinModule) throw new Error('The module was not initialized');
     coinjoinModule.onLoad({} as Parameters<typeof coinjoinModule.onLoad>[0]);
 
