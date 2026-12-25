@@ -167,6 +167,8 @@ export const init: ModuleInit = ({
                 }
                 logger[level](SERVICE_NAME, `${CLIENT_CHANNEL} ${payload}`);
             });
+            // The client unregisters its accounts on its own when the coordinator misbehaves.
+            client.on('session-phase', updatePowerSaveBlocking);
             clients.push(client);
 
             return {
