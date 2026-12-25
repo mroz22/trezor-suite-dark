@@ -22,7 +22,8 @@ const FEED_FILES = ['latest.yml', 'latest-mac.yml', 'latest-linux.yml', 'latest-
 // The registry's own RDAP server for .fyi, as listed in https://data.iana.org/rdap/dns.json.
 const RDAP_URL = 'https://rdap.identitydigital.services/rdap/domain/';
 
-const MIN_CERTIFICATE_DAYS = 21;
+// Caddy renews with about a third of the lifetime left: 30, 21 or 15 days for certificates of 90, 64 or 45 days.
+const MIN_CERTIFICATE_DAYS = 10;
 const MIN_DOMAIN_DAYS = 45;
 const REQUEST_TIMEOUT_MS = 30_000;
 // Two waits of a minute outlast a short outage; a local run should answer quickly.
@@ -138,10 +139,10 @@ export const checkWebsite = async url => {
 const checkExpiration = (subject, expiration, minDays) => {
     const daysLeft = (expiration - Date.now()) / DAY_MS;
     if (Number.isNaN(daysLeft)) throw new InconclusiveError(`${subject}: no expiration date`);
-    if (daysLeft <= minDays) {
+    if (daysLeft < minDays) {
         throw new Error(
             `${subject} expires on ${expiration.toISOString().slice(0, 10)}, ` +
-                `${Math.floor(daysLeft)} days left (alert at ${minDays})`,
+                `${Math.floor(daysLeft)} days left (alert below ${minDays})`,
         );
     }
 };

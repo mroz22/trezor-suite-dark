@@ -111,11 +111,12 @@ test('certificate: valid, expiring, untrusted, unreachable', async t => {
     const getCertificateMessages = options =>
         getMessages(checkCertificates(['localhost'], options));
 
-    const valid = await serveCertificate(60);
+    // Just above the limit; Caddy renews even 45-day certificates earlier, with 15 days left.
+    const valid = await serveCertificate(11);
     assert.deepEqual(await getCertificateMessages(valid), []);
     assert.match((await getCertificateMessages({ port: valid.port }))[0], /SELF_SIGNED/);
-    const expiring = await serveCertificate(20);
-    assert.match((await getCertificateMessages(expiring))[0], /19 days left \(alert at 21\)/);
+    const expiring = await serveCertificate(9);
+    assert.match((await getCertificateMessages(expiring))[0], /8 days left \(alert below 10\)/);
     assert.equal(await getStatus(() => checkCertificates(['localhost'], { port: 1 })), 'unknown');
 });
 
