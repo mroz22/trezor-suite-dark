@@ -85,7 +85,7 @@ Using [Conventional Commits](COMMITS.md) is required.
 
 ## Security vulnerability disclosure
 
-Please report suspected security vulnerabilities in private to [security@satoshilabs.com](mailto:security@satoshilabs.com), also see [the disclosure section on the Trezor.io website](https://trezor.io/security). Please do NOT create publicly viewable issues for suspected security vulnerabilities.
+Please report suspected security vulnerabilities in Suite Dark in private, as described in [SECURITY.md](./SECURITY.md). Please do NOT create publicly viewable issues for suspected security vulnerabilities.
 
 ## IDE specific settings
 

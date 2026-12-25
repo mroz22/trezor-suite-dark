@@ -1,4 +1,4 @@
 contact_links:
-  - name: General support and product feedback
-    url: https://trezor.io/support
-    about: Please do not use this Github repository for technical support. Contact Trezor support directly or visit our community forum at forum.trezor.io.
+  - name: Report a security vulnerability
+    url: https://github.com/mroz22/trezor-suite-dark/security/advisories/new
+    about: Report vulnerabilities privately, never in a public issue. Suite Dark is unofficial; Trezor Support cannot help with it.
