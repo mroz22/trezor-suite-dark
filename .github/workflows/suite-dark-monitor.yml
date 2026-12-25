@@ -1,0 +1,43 @@
+name: "[Suite Dark] Monitoring"
+
+# Checks the website, both update feeds with their installers, the TLS certificates and the domain registration.
+# A failing check opens one issue assigned to the owner, which closes itself on recovery. SUITE_DARK.md
+# (Monitoring) says what to do about each. The run itself fails only when the monitoring is broken.
+# GitHub runs schedules only from the default branch, `main`.
+
+on:
+  schedule:
+    # Off the full hour, when GitHub delays or drops scheduled runs.
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+# Two runs at once could open the same issue twice.
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  monitor:
+    name: Website, update feeds, certificates and domain
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pinned as upstream pins it
+        with:
+          persist-credentials: false
+          # The scripts and the two source files they read the URLs from.
+          sparse-checkout: |
+            .github/suite-dark-monitor
+            suite-app/desktop-app-main/src/modules
+            suite-app/desktop-app-renderer/src/support/DesktopUpdater
+      - name: Run the checks
+        # A failed check is reported as an issue. Without results the next step fails.
+        continue-on-error: true
+        run: node .github/suite-dark-monitor/check.mjs "$RUNNER_TEMP/results.json"
+      - name: Open, update or close issues
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/suite-dark-monitor/report.mjs "$RUNNER_TEMP/results.json"
