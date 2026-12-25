@@ -335,6 +335,9 @@ Not handled yet; fixing any of them is a fork change for the owner to approve.
   `yarn requirements:verify --only=<name>` per requirement except `connect-workflow-paths` (plain
   `yarn requirements:verify` stops there, it reads deleted workflows; the names are in
   `packages/requirements/src/requirements`). The repository's Actions settings are the owner's.
+- Security reports (2026-12-25): private vulnerability reporting (`SECURITY.md`), Dependabot alerts and secret scanning
+  are on for this repository; automatic Dependabot pull requests and push protection are off. GitHub shows `SECURITY.md`
+  and the issue templates from the default branch, so a change to them takes effect once it is on `main`.
 - New fork change: check "Decisions already taken" first, split it as in Upstream first and build it on a feature
   branch (see Development branches). The matching documentation (Decisions, Known gaps, README intro when the
   user-visible feature list changes) is a docs `fixup!` on that branch.
