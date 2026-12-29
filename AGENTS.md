@@ -29,11 +29,12 @@ conflict with the upstream instructions and skills below, these win:
   commits. Mark upstream-bound commits with a last-line trailer `Upstream: fix`, `Upstream: refactor` or
   `Upstream: feature`. The rules are in SUITE_DARK.md, section Upstream first.
 - Never push, force-push, open pull requests or issues, comment, or change GitHub settings without the owner's
-  permission for that action. All of it happens on `mroz22/trezor-suite-dark`: pass `--repo mroz22/trezor-suite-dark`
-  to every `gh` command that writes and `--base staging` to `gh pr create`. The one exception is an upstream pull
+  permission for that action. All of it happens on `mroz22/trezor-suite-dark`, or for Firmware Dark on
+  `mroz22/trezor-firmware`: pass `--repo` with that repository to every `gh` command that writes, and
+  `--base staging` to `gh pr create` in `mroz22/trezor-suite-dark`. The one exception is an upstream pull
   request for an `Upstream:` commit, which goes to `trezor/trezor-suite` only when the owner asks for that specific
-  pull request. Read-only `gh` queries of `trezor/trezor-suite` and `trezor/trezor-suite-guide` (pull request state,
-  checks, review comments, the Guide tree) are allowed.
+  pull request. Read-only `gh` queries of `trezor/trezor-suite`, `trezor/trezor-firmware` and
+  `trezor/trezor-suite-guide` (pull request state, checks, review comments, the Guide tree) are allowed.
 - Fork workflows are skills: [suite-dark-branches](skills/suite-dark-branches/SKILL.md) (`staging` and feature
   branches, fixups, moving branches), [suite-dark-sync](skills/suite-dark-sync/SKILL.md),
   [suite-dark-promote](skills/suite-dark-promote/SKILL.md) and

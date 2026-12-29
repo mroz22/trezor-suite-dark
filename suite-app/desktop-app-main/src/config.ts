@@ -43,6 +43,9 @@ export const allowedDomains = [
     'xrpl.ws', // XRP Ledger cluster, hosted by XRP Ledger Foundation
     's2.ripple.com', // XRP Ledger cluster, hosted by Ripple
     'dl.suite-dark.fyi', // Suite Dark update feed
+    'github.com', // Firmware Dark releases
+    'release-assets.githubusercontent.com', // Firmware Dark release downloads
+    'objects.githubusercontent.com', // Firmware Dark release downloads
     ...(isDevEnv ? allowedDomainsDev : []),
 ];
 

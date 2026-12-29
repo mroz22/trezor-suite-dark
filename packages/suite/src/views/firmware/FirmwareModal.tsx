@@ -28,6 +28,8 @@ type FirmwareModalProps = {
     heading: ReactNode;
     install: () => void;
     isCustomFirmwareUploaded?: boolean;
+    // Suite Dark: set when the custom firmware has another vendor than the installed one, which erases the device.
+    isDeviceWipedByCustomFirmware?: boolean;
 };
 
 export const FirmwareModal = ({
@@ -35,6 +37,7 @@ export const FirmwareModal = ({
     heading,
     install,
     isCustomFirmwareUploaded,
+    isDeviceWipedByCustomFirmware,
 }: FirmwareModalProps) => {
     const { resetReducer, status, setStatus, deviceWillBeWiped, error } =
         useFirmwareDesktopUpdate();
@@ -79,7 +82,7 @@ export const FirmwareModal = ({
                     <StepCheckSeed
                         resetReducer={resetReducer}
                         onClose={handleClose}
-                        deviceWillBeWiped={deviceWillBeWiped}
+                        deviceWillBeWiped={deviceWillBeWiped || !!isDeviceWipedByCustomFirmware}
                         setIsChecked={setIsChecked}
                         isChecked={isChecked}
                         modalHeading={heading}

@@ -9,6 +9,8 @@ describe('parseFirmwareHeaders', () => {
         const buf = Buffer.from(fwHex, 'hex');
         const header = parseFirmwareHeaders(buf);
         expect(header.version).toEqual([2, 6, 3]);
+        expect(header.vendor).toEqual('SatoshiLabs');
+        expect(header.isVendorFullTrust).toBe(true);
     });
 
     test('1.12.1', () => {
@@ -19,5 +21,67 @@ describe('parseFirmwareHeaders', () => {
         const buf = Buffer.from(fwHex, 'hex');
         const header = parseFirmwareHeaders(buf);
         expect(header.version).toEqual([1, 12, 1]);
+        expect(header.vendor).toBeUndefined();
+        expect(header.isVendorFullTrust).toBeUndefined();
+    });
+
+    describe('vendor header', () => {
+        const VENDOR_HEADER_LENGTH = 512;
+
+        type BuildFirmwareParams = {
+            vendor: string;
+            trust: number;
+            sigN?: number;
+            vendorLength?: number;
+        };
+
+        const buildFirmware = ({
+            vendor,
+            trust,
+            sigN = 3,
+            vendorLength = Buffer.byteLength(vendor),
+        }: BuildFirmwareParams) => {
+            const vendorHeader = Buffer.alloc(VENDOR_HEADER_LENGTH);
+            vendorHeader.write('TRZV', 0, 'utf8');
+            vendorHeader.writeUInt32LE(VENDOR_HEADER_LENGTH, 4);
+            vendorHeader.writeUInt8(2, 14);
+            vendorHeader.writeUInt8(sigN, 15);
+            vendorHeader.writeUInt16LE(trust, 16);
+            vendorHeader.writeUInt8(vendorLength, 32 + sigN * 32);
+            vendorHeader.write(vendor, 32 + sigN * 32 + 1, 'utf8');
+
+            const imageHeader = Buffer.alloc(32);
+            imageHeader.write('TRZF', 0, 'utf8');
+            imageHeader.writeUInt8(2, 16);
+            imageHeader.writeUInt8(13, 17);
+            imageHeader.writeUInt8(3, 18);
+
+            return Buffer.concat([vendorHeader, imageHeader]);
+        };
+
+        test('unofficial vendor without full trust', () => {
+            // Trust of the UNSAFE vendor header signed for T3B1, T3T1 and T3W1.
+            const header = parseFirmwareHeaders(
+                buildFirmware({ vendor: 'UNSAFE, DO NOT USE!', trust: 0x008e }),
+            );
+            expect(header.version).toEqual([2, 13, 3]);
+            expect(header.vendor).toEqual('UNSAFE, DO NOT USE!');
+            expect(header.isVendorFullTrust).toBe(false);
+        });
+
+        test('full-trust vendor', () => {
+            const header = parseFirmwareHeaders(buildFirmware({ vendor: 'Trezor', trust: 0x007f }));
+            expect(header.vendor).toEqual('Trezor');
+            expect(header.isVendorFullTrust).toBe(true);
+        });
+
+        test('vendor string longer than the vendor header', () => {
+            const header = parseFirmwareHeaders(
+                buildFirmware({ vendor: 'Trezor', trust: 0x007f, sigN: 8, vendorLength: 255 }),
+            );
+            expect(header.version).toEqual([2, 13, 3]);
+            expect(header.vendor).toBeUndefined();
+            expect(header.isVendorFullTrust).toBeUndefined();
+        });
     });
 });

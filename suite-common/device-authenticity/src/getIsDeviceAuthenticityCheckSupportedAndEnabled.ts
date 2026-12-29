@@ -1,4 +1,5 @@
 import type { DeviceAuthenticityCheckSettings, TrezorDevice } from '@suite-common/suite-types';
+import { getIsFirmwareDarkDevice } from '@suite-common/suite-utils';
 
 import { getIsDeviceReadyForAuthenticityCheck } from './getIsDeviceReadyForAuthenticityCheck';
 
@@ -19,6 +20,9 @@ export const getIsDeviceAuthenticityCheckSupportedAndEnabled = ({
     if (!getIsDeviceReadyForAuthenticityCheck(device)) return false;
     const isAllowedDebugDevice =
         isUnlockedBootloaderAllowed && device.features.bootloader_locked === false;
+    // Suite Dark: Firmware Dark runs on Safe 3, 5 and 7 only with an unlocked bootloader, where the check always fails.
+    const isFirmwareDarkDevice =
+        device.features.bootloader_locked === false && getIsFirmwareDarkDevice(device);
 
-    return isDeviceAuthenticityCheckEnabled && !isAllowedDebugDevice;
+    return isDeviceAuthenticityCheckEnabled && !isAllowedDebugDevice && !isFirmwareDarkDevice;
 };
