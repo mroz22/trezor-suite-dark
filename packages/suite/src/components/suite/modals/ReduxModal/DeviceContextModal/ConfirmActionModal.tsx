@@ -15,6 +15,8 @@ interface ConfirmActionProps {
     cancelable?: boolean;
     device: TrezorDevice;
     title?: TranslationKey;
+    // Suite Dark: the English title of a fork feature, which has no translation key.
+    titleText?: string;
     pillTitle?: TranslationKey;
     onCancel?: () => void;
     enableBackdropClick?: boolean;
@@ -22,6 +24,7 @@ interface ConfirmActionProps {
 
 export const ConfirmActionModal = ({
     title,
+    titleText,
     pillTitle = 'TR_CONFIRM_ON_TREZOR',
     device,
     onCancel,
@@ -53,7 +56,7 @@ export const ConfirmActionModal = ({
                 <Column alignItems="center" gap={16}>
                     <DeviceConfirmImage device={device} />
                     <H2 align="center" margin={{ left: 16, right: 16, bottom: 16 }}>
-                        <Translation id={title ?? 'TR_CONFIRM_ACTION_ON_YOUR'} />
+                        {titleText ?? <Translation id={title ?? 'TR_CONFIRM_ACTION_ON_YOUR'} />}
                     </H2>
                 </Column>
             </Modal.ModalBase>
